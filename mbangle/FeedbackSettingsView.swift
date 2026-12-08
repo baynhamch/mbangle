@@ -1,9 +1,12 @@
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import SwiftUI
 
 /// Standard macOS settings keep optional cues out of the showcase interface.
 struct FeedbackSettingsView: View {
     @ObservedObject var feedback: AlignmentFeedback
-    private let contactURL = URL(string: "mailto:nicholas_conanthiley@apple.com?subject=mbangle%20feedback")!
+    private let issuesURL = URL(string: "https://github.com/baynhamch/mbangle/issues")!
 
     var body: some View {
         Form {
@@ -51,22 +54,13 @@ struct FeedbackSettingsView: View {
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Share an idea, report an issue, or get in touch.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("nicholas_conanthiley@apple.com")
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("feedback-contact-email")
-                    Link(destination: contactURL) {
-                        Label("Email Nicholas", systemImage: "envelope")
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("feedback-contact-link")
+                Link(destination: issuesURL) {
+                    Label("Report an issue", systemImage: "arrow.up.right.square")
                 }
-                .padding(.vertical, 2)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("feedback-contact-link")
             } header: {
-                Text("Feedback & contact")
+                Text("Feedback")
             }
         }
         .toggleStyle(.switch)

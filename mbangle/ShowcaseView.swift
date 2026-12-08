@@ -1,3 +1,6 @@
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import SwiftUI
 import AppKit
 
@@ -443,7 +446,7 @@ private struct ShowcaseDetailSheet: View {
                 Text("Apple Upgrade Lease").font(.headline)
                 Text("This offer is for a consumer lease, not a purchase or loan. Lease provided by Klarna. 12-, 24-, or 36-month terms. Your first monthly payment is due approximately 30 days after device is shipped or available for pickup. Lease approval is subject to eligibility and is based on creditworthiness. Monthly payments are based on the selected device and lease term.")
                     .foregroundStyle(.secondary)
-                Text("Pricing and offers shown are from the supplied showcase reference.")
+                Text("Prices and lease terms are examples for this showcase.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button("Done") { dismiss() }.buttonStyle(.borderedProminent).frame(maxWidth: .infinity, alignment: .trailing)

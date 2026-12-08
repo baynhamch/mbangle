@@ -1,34 +1,12 @@
-# Live sensor implementation
+# Live sensor design
 
-The current reader uses macOS HID **elements**: the operating system parses the
-device's report descriptor and provides a typed value for the selected element.
-The application does not contain a fixed report-buffer or byte-offset decoder.
+The [reader](../mbangle/NativeAngleSensor.swift) uses macOS HID elements.
+macOS parses the device’s report descriptor and supplies a typed value for the angle element.
+The app requests a fresh value with `IOHIDDeviceGetValueWithOptions` and timestamps each attempt before the hardware call.
 
-## Sources and scope
+## Sensor compatibility
 
-The replacement was developed from the Apple SDK interfaces, USB HID
-specifications, and direct inspection of the presentation Mac's sensor:
-
-- [Apple: HID element metadata](https://developer.apple.com/documentation/iokit/iohidelement_h)
-- [Apple: copying matching elements](https://developer.apple.com/documentation/iokit/1588671-iohiddevicecopymatchingelements)
-- [Apple: getting an element value](https://developer.apple.com/documentation/iokit/1588657-iohiddevicegetvalue)
-- The installed SDK's `IOKit/hid/IOHIDDevice.h`, which documents
-  `IOHIDDeviceGetValueWithOptions` and its force-update option.
-- [USB HID 1.11](https://usb.org/sites/default/files/hid1_11.pdf), for descriptor
-  bounds, units, and exponents.
-- [USB HUTRR92](https://usb.org/sites/default/files/hutrr92_-_hinge_angle_sensor.pdf),
-  for the standardized hinge-angle collection and data usages.
-
-The input-element API normally allows cached values. This reader explicitly
-requests an update; it does not turn an arbitrary cached value into a fresh
-measurement. Acquisition time is recorded before the hardware call, then
-checked again when the result reaches the interface.
-
-## Observed Mac profile
-
-On November 21, 2026, direct inspection of a **Mac16,8 running macOS 27.2.1**
-returned the following metadata. These observations are a compatibility profile,
-not a documented Apple guarantee for other models.
+On November 21, 2026, direct inspection of a **Mac16,8 running macOS 27.2.1** identified the following profile.
 
 | Property | Observed value |
 | --- | --- |
@@ -41,52 +19,42 @@ not a documented Apple guarantee for other models.
 | Logical and physical bounds | 0–360 |
 | Unit and exponent | 0 / 0 |
 
-This complete profile distinguishes the observed lid sensor from unrelated
-orientation devices. A generic tilt element alone is not enough to identify a
-lid sensor. The standardized hinge collection `0xE4` and angle field `0x05E1`
-have their own semantics. The recognized standard profile requires that hinge
-collection as the device's primary usage; nested hinge collections under another
-primary usage are not currently supported. That path still needs validation on
-actual hardware. Ambiguous or unsupported devices produce an unavailable state.
+The reader matches this full profile to distinguish the observed lid sensor from unrelated tilt devices.
+It also recognizes the standardized hinge-angle field `0x05E1` when the device advertises hinge collection `0xE4` as its primary usage.
+That path still needs a hardware check.
+Discovery requires a single matching angle element on a device the reader can open.
+Otherwise the tray shows **Sensor unavailable**.
 
-## Responsiveness and data validity
+## Polling and freshness
 
-One serial worker owns discovery, device access, polling, and cleanup. Hardware
-calls never run on the UI thread and reads do not overlap. Closing feedback
-immediately clears published readings and invalidates the session. An already
-running device call may finish before cleanup, but its old result cannot revive
-feedback or enter a new session.
+Holding Option or opening the tray starts polling in the focused showcase.
+Releasing Option keeps polling active while the tray is open.
+Closing both, switching away, opening a detail sheet, or putting the Mac to sleep ends the session.
+The next reveal after waking starts a new session.
 
-The interface accepts raw angles from 0–180° and displays their complement.
-Calibration uses the latest raw value, while the visible reading is smoothed.
-The freshness deadline follows acquisition time, including time spent waiting
-for hardware or delivery. A stale, invalid, or failed reading clears feedback.
+One serial worker handles discovery, device access, and cleanup off the UI thread.
+It schedules the next read after the current one finishes.
+If discovery fails, the worker retries at most once per second while feedback is active.
+Stopping a session clears its displayed reading immediately and discards results from any read already in progress.
 
-## Replacement validation
+A valid raw sample is finite, falls within 0–180°, and is less than one second old when it reaches the interface.
+The same one-second deadline applies to alignment and calibration and includes the time spent waiting for hardware or delivery.
+A failed or invalid read clears the angle and green feedback.
+Recovery after a failed read starts smoothing from the new sample.
+See [alignment behavior](BEHAVIOR.md) for raw-to-display conversion and confirmation timing.
 
-Checks on November 21, 2026, using Xcode 27.2:
+## Verification
 
-- All 39 model and sensor unit tests passed, including blocked reads, immediate
-  dismissal, stale acquisition times, rapid restarts, and descriptor conversion.
-- The Release build and strict code-signature verification passed. The Release
-  binary contains the replacement reader and excludes the old reader and
-  Debug-only UI-test fixtures. Signature verification is not notarization.
-- A headless probe using the replacement reader received 50 real samples in two
-  seconds on the observed Mac, then cleared its state on stop. The stationary
-  raw reading was 98°. This is a connectivity check, not a sensor-accuracy or
-  performance benchmark.
-- The current working-tree credential scan reported no findings.
+On November 21, 2026, a headless probe received 50 samples in two seconds from the stationary Mac16,8 and cleared its reading when stopped. [Hardware observation](https://github.com/baynhamch/mbangle/commit/e7387a3c60788666228efdc8f41ec18b6b5c42d4)
 
-UI tests compiled, but were not executed for this replacement because the Mac
-was locked. Physical lid movement, Option-hold feedback, and sleep/wake recovery
-still need a hands-on check with the replacement. Earlier checks of the old
-reader do not establish those results for the new one.
+On December 8, 2026, all 62 unit tests passed on macOS 27.2.1 with Xcode 27.2.
+The five UI tests and their runner built successfully.
+The locked Mac prevented execution of the UI suite.
+Physical lid movement and accuracy, Option-hold feedback on a moving lid, audible and trackpad confirmation, and recovery after sleep still need hands-on checks.
 
-## Prototype history
+## Sources
 
-This reader replaced the prototype's earlier sensor component. Historical
-implementation provenance and licenses are recorded in
-[third-party notices](../THIRD_PARTY_NOTICES.md); earlier commits remain in Git history.
-
-This document records implementation provenance. It is not a legal ownership
-determination or approval to deploy the app at Apple.
+- Apple’s IOKit interfaces describe element metadata, discovery, and value retrieval. [HID element metadata](https://developer.apple.com/documentation/iokit/iohidelement_h) · [Copy matching elements](https://developer.apple.com/documentation/iokit/1588671-iohiddevicecopymatchingelements) · [Get an element value](https://developer.apple.com/documentation/iokit/1588657-iohiddevicegetvalue)
+- The SDK header `IOKit/hid/IOHIDDevice.h` documents `IOHIDDeviceGetValueWithOptions` and its force-update option.
+- The USB specifications define descriptor bounds, units, exponents, and hinge-angle usages. [USB HID 1.11](https://usb.org/sites/default/files/hid1_11.pdf) · [USB HUTRR92](https://usb.org/sites/default/files/hutrr92_-_hinge_angle_sensor.pdf)
+- The earlier prototype used a different sensor implementation. [Historical attribution and licenses](../THIRD_PARTY_NOTICES.md)

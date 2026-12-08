@@ -1,4 +1,7 @@
 #!/usr/bin/env swift
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import AppKit
 
 // Original vector artwork for mbangle. All geometry is drawn in a 1024-point

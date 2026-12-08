@@ -1,4 +1,7 @@
 #!/usr/bin/env swift
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import Foundation
 
 // Original, deterministic confirmation sound for mbangle. Three damped tones

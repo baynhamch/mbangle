@@ -1,3 +1,6 @@
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import Foundation
 import XCTest
 @testable import mbangle

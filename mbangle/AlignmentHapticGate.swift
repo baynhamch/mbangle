@@ -1,3 +1,6 @@
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import Foundation
 
 /// Decides when fresh readings justify one alignment confirmation. Performing

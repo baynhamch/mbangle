@@ -20,6 +20,6 @@ documented in [sensor design and provenance](docs/SENSOR_DESIGN.md). A new
 implementation does not change the licensing of earlier versions.
 
 The repository's existing [MIT license](LICENSE) is retained for original mbangle
-code. Third-party code remains subject to its own license. The supplied showcase
+code. Third-party code remains subject to its own license. The showcase
 reference, bundled Apple product photograph, and Apple product marks are not
 relicensed by the source-code license. Image provenance is in [docs/ASSETS.md](docs/ASSETS.md).

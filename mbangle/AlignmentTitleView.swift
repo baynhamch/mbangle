@@ -1,3 +1,6 @@
+// Nick Conant-Hiley
+// Designed by Nick in Burlington
+
 import SwiftUI
 
 /// Quiet, momentary feedback, confined to the glyphs of the existing heading.
