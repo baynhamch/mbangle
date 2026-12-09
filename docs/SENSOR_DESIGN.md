@@ -47,10 +47,12 @@ See [alignment behavior](BEHAVIOR.md) for raw-to-display conversion and confirma
 
 On November 21, 2026, a headless probe received 50 samples in two seconds from the stationary Mac16,8 and cleared its reading when stopped. [Hardware observation](https://github.com/baynhamch/mbangle/commit/e7387a3c60788666228efdc8f41ec18b6b5c42d4)
 
-On December 8, 2026, all 62 unit tests passed on macOS 27.2.1 with Xcode 27.2.
-The five UI tests and their runner built successfully.
-The locked Mac prevented execution of the UI suite.
-Physical lid movement and accuracy, Option-hold feedback on a moving lid, audible and trackpad confirmation, and recovery after sleep still need hands-on checks.
+On December 8, 2026, all 62 unit tests and all five UI tests passed on macOS 27.2.1 with Xcode 27.2.
+The UI tests used simulated sensor readings to check calibration, keyboard controls, Option-hold title feedback, and Settings.
+
+On the MacBook used to test the 1.0.1 preview, Nick reported that the title turned green, the confirmation tick sounded, and the trackpad tapped when the lid reached the target, including after sleep and wake.
+Nick also used a phone’s level app to cross-check the lid angle.
+The test report includes no paired readings from which to estimate the difference in degrees.
 
 ## Sources
 

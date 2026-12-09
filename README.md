@@ -59,10 +59,7 @@ Run the unit and UI tests from the repository root.
 xcodebuild -project mbangle.xcodeproj -scheme mbangle -destination 'platform=macOS' test
 ```
 
-Neither suite requires a lid-angle sensor.
-On December 8, 2026, all 62 unit tests passed with Xcode 27.2.
-The five UI tests compiled but could not run in the locked session.
-Physical lid movement, sound and trackpad confirmation, and recovery after sleep still need hands-on checks. [Verification details](docs/SENSOR_DESIGN.md#verification)
+Both suites run without a lid-angle sensor. [Test results and hardware checks](docs/SENSOR_DESIGN.md#verification)
 
 ## Project layout
 
