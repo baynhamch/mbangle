@@ -21,7 +21,7 @@ On November 21, 2026, direct inspection of a **Mac16,8 running macOS 27.2.1** id
 
 The reader matches this full profile to distinguish the observed lid sensor from unrelated tilt devices.
 It also recognizes the standardized hinge-angle field `0x05E1` when the device advertises hinge collection `0xE4` as its primary usage.
-That path still needs a hardware check.
+Hardware validation of the standard hinge-angle profile is pending.
 Discovery requires a single matching angle element on a device the reader can open.
 Otherwise the tray shows **Sensor unavailable**.
 
@@ -50,10 +50,10 @@ On November 21, 2026, a headless probe received 50 samples in two seconds from t
 On December 8, 2026, all 62 unit tests and all five UI tests passed on macOS 27.2.1 with Xcode 27.2.
 The UI tests used simulated sensor readings to check calibration, keyboard controls, Option-hold title feedback, and Settings.
 
-During a manual test of the 1.0.1 preview on a MacBook, the title turned green, the confirmation tick sounded, and the trackpad tapped when the lid reached the target angle.
-The same feedback occurred after the MacBook woke from sleep.
-The test used a phone’s level app to cross-check the lid angle.
-The test report includes no paired readings from which to estimate the difference in degrees.
+During a manual test of the 1.0.1 preview on one MacBook, the title turned green when the lid angle was within the configured tolerance.
+The confirmation tick played and the trackpad produced a haptic tap. All three cues recurred after the MacBook woke from sleep.
+
+A phone’s level app provided a cross-check of the lid angle. The test report contains no paired readings from the MacBook and phone, so the difference in degrees is unknown.
 
 ## Sources
 
