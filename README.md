@@ -8,9 +8,17 @@ Once the lid settles, a soft tick and a trackpad tap can confirm alignment. Rele
 
 *Title feedback rendered from the app with example readings.*
 
-## Aligning by sound or touch
+## Accessibility
 
-During an Apple Store display reset, people who are blind or have low vision can use sound or touch to match lid angles without having to compare screens visually.
+mbangle helps make MacBook display alignment more accessible for people who are blind, have low vision, or have difficulty distinguishing colors.
+
+- **Audio feedback** — A subtle tick confirms when the lid reaches its target angle.
+- **Haptic feedback** — A gentle trackpad tap provides tactile confirmation on supported MacBooks.
+- **VoiceOver support** — Hear which direction to move the lid and how far it needs to travel.
+
+During an Apple Store display reset, team members can align displays independently using the feedback that works best for them.
+
+### Aligning by sound or touch
 
 1. Choose **Try feedback** on the welcome screen or in **mbangle → Settings** to learn the cues. Check the sound volume and rest a finger on a Force Touch trackpad to feel the tap.
 2. With the showcase focused, hold **Option** and move the lid in small steps. Pause after each step so the reading can settle. Release Option when you hear the tick or feel the tap.
