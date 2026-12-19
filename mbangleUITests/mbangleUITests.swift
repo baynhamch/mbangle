@@ -9,6 +9,82 @@ final class mbangleUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testFirstLaunchWelcomeCanBeDismissedWithoutASensor() {
+        let app = launch(sensor: "unavailable", showWelcome: true)
+        defer { app.terminate() }
+        let start = app.buttons["welcome-start"]
+        XCTAssertTrue(app.staticTexts["Welcome to mbangle"].waitForExistence(timeout: 5))
+        assertWelcomeTarget("76°", in: app)
+        assertLabel("Hold Option and move the lid in small steps. Release when you hear a tick, feel a tap, or see the title turn green.",
+                    in: element("welcome-instructions", in: app))
+
+        let sheet = app.sheets.firstMatch
+        let welcome = XCTAttachment(screenshot: (sheet.exists ? sheet : app.windows.firstMatch).screenshot())
+        welcome.name = "Welcome to mbangle"
+        welcome.lifetime = .keepAlways
+        add(welcome)
+
+        let preview = app.buttons["welcome-feedback"]
+        XCTAssertTrue(preview.isEnabled)
+        preview.click() // Fixtures use silent feedback without any hardware.
+        XCTAssertTrue(start.exists)
+        if app.buttons["welcome-replay"].exists { app.buttons["welcome-replay"].click() }
+        app.typeKey("l", modifierFlags: [.control, .option, .shift])
+        XCTAssertFalse(element("alignment-tray", in: app).exists)
+        start.click()
+        assertGone(start)
+        XCTAssertTrue(element("alignment-title", in: app).waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["View"].click()
+        let controls = app.menuItems["Show Alignment Controls"]
+        XCTAssertTrue(controls.isEnabled)
+        // Exercise the keyboard path through the menu without the Option modifier.
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(element("alignment-tray", in: app).waitForExistence(timeout: 5))
+        assertText("Sensor unavailable", in: element("alignment-status", in: app))
+    }
+
+    func testWelcomeRespectsDisabledSoundAndTap() {
+        let app = launch(sensor: "unavailable")
+        defer { app.terminate() }
+        openSettings(in: app)
+        element("feedback-sound-toggle", in: app).click()
+        element("feedback-haptics-toggle", in: app).click()
+        app.typeKey("w", modifierFlags: [.command])
+        assertGone(element("feedback-sound-toggle", in: app))
+        focusShowcase(in: app)
+
+        app.menuBars.menuBarItems["Help"].click()
+        app.menuItems["Welcome to mbangle"].click()
+        XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["welcome-feedback"].exists)
+        assertLabel("Hold Option and move the lid in small steps. Release when the title turns green.",
+                    in: element("welcome-instructions", in: app))
+    }
+
+    func testWelcomeKeyboardDismissalAndHelpShowTheCurrentTarget() {
+        let app = launch(sensor: "raw104", showWelcome: true)
+        defer { app.terminate() }
+        let start = app.buttons["welcome-start"]
+        app.typeKey(.return, modifierFlags: [])
+        assertGone(start)
+
+        openTray(in: app)
+        app.typeKey(.upArrow, modifierFlags: [])
+        assertText("77°", in: element("target-angle", in: app))
+        app.typeKey(.escape, modifierFlags: [])
+        assertGone(element("alignment-tray", in: app))
+
+        app.menuBars.menuBarItems["Help"].click()
+        app.menuItems["Welcome to mbangle"].click()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        assertWelcomeTarget("77°", in: app)
+        app.typeKey(.escape, modifierFlags: [])
+        assertGone(start)
+        openTray(in: app)
+        assertText("77°", in: element("target-angle", in: app))
+    }
+
     func testUnavailableFixtureShowsDisabledCalibrationAndEscapeClosesTray() {
         let app = launch(sensor: "unavailable")
         defer { app.terminate() }
@@ -138,13 +214,26 @@ final class mbangleUITests: XCTestCase {
         XCTAssertTrue(preview.isEnabled)
     }
 
-    private func launch(sensor: String) -> XCUIApplication {
+    private func launch(sensor: String, showWelcome: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--mbangle-ui-testing"]
+        if showWelcome { app.launchArguments.append("--mbangle-show-welcome") }
         app.launchEnvironment["MBANGLE_UI_TEST_SENSOR"] = sensor
         app.launch()
-        focusShowcase(in: app)
+        if showWelcome {
+            app.activate()
+            XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 5))
+        } else {
+            focusShowcase(in: app)
+        }
         return app
+    }
+
+    private func assertWelcomeTarget(_ expected: String, in app: XCUIApplication) {
+        let target = element("welcome-target", in: app)
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        assertEventually(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected),
+                         for: target)
     }
 
     private func focusShowcase(in app: XCUIApplication) {

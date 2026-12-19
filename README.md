@@ -1,13 +1,23 @@
 # mbangle
 
-Set a row of display MacBooks to the same lid angle.
-Hold **Option** while adjusting each lid, and the “MacBook Air 15″” title fills with red as you approach the target.
-When the title turns green, the lid is in position.
-Release Option and the showcase returns to normal.
+Set a row of display MacBooks to the same lid angle by sight, sound, or touch.
+Hold **Option** and slowly adjust the lid. The “MacBook Air 15″” title fills with red as you approach the target and turns green when you reach it.
+Once the lid settles, a soft tick and a trackpad tap can confirm alignment. Release Option to return to the showcase.
 
 ![The MacBook Air title in three states: normal, partially filled in red as the lid approaches its target, and green when aligned.](docs/title-feedback.png)
 
 *Title feedback rendered from the app with example readings.*
+
+## Aligning by sound or touch
+
+During an Apple Store display reset, people who are blind or have low vision can use sound or touch to match lid angles without having to compare screens visually.
+
+1. Choose **Try feedback** on the welcome screen or in **mbangle → Settings** to learn the cues. Check the sound volume and rest a finger on a Force Touch trackpad to feel the tap.
+2. With the showcase focused, hold **Option** and move the lid in small steps. Pause after each step so the reading can settle. Release Option when you hear the tick or feel the tap.
+3. Repeat on each supported MacBook using the same target. The default is **76°**.
+
+The tick and tap confirm alignment. Silence can also mean that feedback is off or a sensor reading is unavailable.
+To check which way to move, choose **View → Show Alignment Controls** and use VoiceOver to read the status in the tray. It reports “Open lid” or “Close lid” and the remaining angle, “On target,” or the sensor status.
 
 ## Run
 
@@ -20,8 +30,12 @@ If Xcode asks for signing details, select your team under **Signing & Capabiliti
 
 ## Align a row of MacBooks
 
+On first launch, a short example shows how the title changes as the lid moves.
+Click **Get Started** or press Return or Escape to continue. To watch again, choose **Help → Welcome to mbangle**.
+The example runs without a sensor and leaves your target unchanged.
+
 Fresh installs use a **76° target** and a **±0.5° tolerance**.
-Focus the showcase window on each MacBook, hold **Option**, and move the lid until the title turns green.
+Focus the showcase window on each MacBook, hold **Option**, and move the lid until you hear the tick, feel the tap, or see the title turn green.
 
 **To match a different angle**, position the first lid where you want it.
 Press **⌃⌥⇧L** to open the tray, let the lid settle, then choose **Set current angle**.
@@ -31,6 +45,7 @@ Each Mac saves its target in whole degrees and remembers it across launches.
 | Control | Action |
 | --- | --- |
 | Hold **Option** | Show title feedback while the showcase is focused |
+| **View → Show Alignment Controls** | Open the alignment tray from the menu bar |
 | **⌃⌥⇧L** | Open or close the alignment tray |
 | **Option-click** the line at the bottom of the window | Open the tray |
 | **C** or **Set current angle** | Save the current lid position as the target while the tray is open |

@@ -14,6 +14,8 @@ private enum ShowcaseStyle {
 /// bundled high-resolution photography; see docs/ASSETS.md for its source.
 struct ShowcaseView: View {
     @ObservedObject var alignment: AlignmentStore
+    @Bindable var welcome: WelcomeGuide
+    let feedback: AlignmentFeedback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var detail: ShowcaseDetail?
     @State private var hoveringHandle = false
@@ -76,6 +78,10 @@ struct ShowcaseView: View {
         }
         .foregroundStyle(ShowcaseStyle.ink)
         .background(ShowcaseWindowSetup())
+        .focusedSceneValue(detail == nil ? welcome : nil)
+        .sheet(isPresented: $welcome.isPresented) {
+            WelcomeView(target: alignment.target, feedback: feedback)
+        }
         .sheet(item: $detail) { selected in
             ShowcaseDetailSheet(detail: selected)
         }

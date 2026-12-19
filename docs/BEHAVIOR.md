@@ -1,5 +1,13 @@
 # Alignment behavior
 
+## Welcome
+
+The welcome sheet appears once per macOS user, including on the first launch after updating from a version without the guide.
+The example uses simulated motion and the same title rendering as the showcase. It never starts the sensor or automatically plays confirmation cues.
+**Try feedback** previews the enabled sound and trackpad cues once. The instructions reflect the enabled cues, and the button is hidden if both are off.
+With Reduce Motion enabled, the example shows the aligned state immediately.
+Choose **Help → Welcome to mbangle** from the showcase to see the guide with the current target.
+
 ## Angles and calibration
 
 The displayed angle is **180° minus the raw sensor angle**, so a raw reading of 104° displays as 76°.
@@ -37,6 +45,7 @@ The app stores these preferences locally in the `com.nconanthiley.mbangle` UserD
 
 | Key | Meaning | Default |
 | --- | --- | --- |
+| `hasSeenWelcome` | User dismissed the welcome sheet | false |
 | `targetAngle` | Saved target in whole raw sensor degrees | 104° raw / 76° displayed |
 | `toleranceDegrees` | Allowed difference on either side of the target | 0.5° |
 | `alignmentSoundEnabled` | Play the confirmation tick | On |
@@ -69,7 +78,8 @@ Normal launches use real sensor discovery.
 | [Confirmation timing tests](../mbangleTests/AlignmentHapticGateTests.swift) | Raw and smoothed agreement, stability, jitter, target changes, and cooldown |
 | [Feedback tests](../mbangleTests/AlignmentFeedbackTests.swift) | Independent settings, output requests, preview behavior, and decoding the bundled tick |
 | [Sensor tests](../mbangleTests/NativeAngleSensorTests.swift) | Delayed or failed reads, cancellation, retry timing, serialization, metadata conversion, and recovery |
-| [UI tests](../mbangleUITests/mbangleUITests.swift) | Default target, unavailable hardware, calibration, keyboard controls, accessible title feedback, Settings, and isolation across launches |
+| [Welcome tests](../mbangleTests/WelcomeGuideTests.swift) | First launch, dismissal, reopening, and calibration preservation |
+| [UI tests](../mbangleUITests/mbangleUITests.swift) | Welcome and Help, default target, unavailable hardware, calibration, keyboard controls, accessible title feedback, Settings, and isolation across launches |
 | [UI test fixtures](../mbangle/UITestConfiguration.swift) | Supplies unavailable or 104° raw input and silent feedback for Debug UI tests |
 
 For hardware observations, polling, and verification status, see the [sensor design](SENSOR_DESIGN.md).

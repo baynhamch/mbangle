@@ -9,15 +9,40 @@ struct AlignmentTitleView: View {
     var compact: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    var body: some View {
+        AlignmentTitleText(
+            size: compact ? 35 : 42,
+            fill: alignment.titleFillFraction,
+            onTarget: alignment.isOnTarget,
+            visible: alignment.isPeeking && alignment.hasReading
+        )
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: alignment.titleFillFraction)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: alignment.isOnTarget)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: alignment.isPeeking)
+        // Keep the fill and heading together as a single spoken status for VoiceOver.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(alignment.isPeeking
+            ? "MacBook Air 15-inch, \(alignment.correction)"
+            : "MacBook Air 15-inch")
+        .accessibilityIdentifier("alignment-title")
+    }
+}
+
+/// The welcome example and the live title use the same fill and colors.
+struct AlignmentTitleText: View {
+    let size: CGFloat
+    let fill: Double
+    let onTarget: Bool
+    let visible: Bool
+
     private var title: some View {
         Text("MacBook Air 15″")
-            .font(.system(size: compact ? 35 : 42, weight: .bold))
-            .tracking(-1.4)
+            .font(.system(size: size, weight: .bold))
+            .tracking(size < 35 ? -0.7 : -1.4)
     }
 
     private var tint: Color {
-        // Blending over the dark title keeps both states restrained and legible.
-        alignment.isOnTarget
+        onTarget
             ? Color(red: 0.20, green: 0.56, blue: 0.35)
             : Color(red: 0.70, green: 0.25, blue: 0.25)
     }
@@ -29,24 +54,13 @@ struct AlignmentTitleView: View {
                 GeometryReader { geometry in
                     Rectangle()
                         .fill(tint.opacity(0.62))
-                        .frame(width: geometry.size.width * alignment.titleFillFraction)
+                        .frame(width: geometry.size.width * fill)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .mask(title)
-                // Fade out on release instead of sweeping backward across text.
-                .opacity(alignment.isPeeking && alignment.hasReading ? 1 : 0)
+                .opacity(visible ? 1 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: alignment.titleFillFraction)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: alignment.isOnTarget)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: alignment.isPeeking)
-            .accessibilityElement(children: .ignore)
-            // macOS exposes this composed heading as a group, which omits AXValue.
-            // Include momentary feedback in its spoken label so it remains available to VoiceOver.
-            .accessibilityLabel(alignment.isPeeking
-                ? "MacBook Air 15-inch, \(alignment.correction)"
-                : "MacBook Air 15-inch")
-            .accessibilityIdentifier("alignment-title")
     }
 }

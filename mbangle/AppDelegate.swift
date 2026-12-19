@@ -7,6 +7,13 @@ import Carbon.HIToolbox
 /// All shortcuts and hold-to-peek feedback are confined to the showcase window.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let welcome: WelcomeGuide = {
+        #if DEBUG
+        if let fixture = UITestConfiguration.makeWelcomeIfRequested() { return fixture }
+        #endif
+        return WelcomeGuide()
+    }()
+
     let alignment: AlignmentStore = {
         #if DEBUG
         if let fixture = UITestConfiguration.makeStoreIfRequested() { return fixture }

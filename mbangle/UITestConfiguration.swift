@@ -7,6 +7,14 @@ import Foundation
 /// Explicit automation fixtures. This entire implementation is absent from Release builds.
 @MainActor
 enum UITestConfiguration {
+    static func makeWelcomeIfRequested() -> WelcomeGuide? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--mbangle-ui-testing") else { return nil }
+        let guide = WelcomeGuide(defaults: MemoryUITestDefaults())
+        if !arguments.contains("--mbangle-show-welcome") { guide.isPresented = false }
+        return guide
+    }
+
     static func makeFeedbackIfRequested() -> AlignmentFeedback? {
         guard ProcessInfo.processInfo.arguments.contains("--mbangle-ui-testing") else { return nil }
         // UI automation changes only this in-memory store and never plays sounds
