@@ -7,6 +7,27 @@ import SwiftUI
 struct FeedbackSettingsView: View {
     @ObservedObject var feedback: AlignmentFeedback
     private let issuesURL = URL(string: "https://github.com/baynhamch/mbangle/issues")!
+    // Official builds bundle the contact address locally. Source builds can omit it.
+    private static let feedbackURL: URL? = {
+        let address: String
+        if let file = Bundle.main.url(forResource: "FeedbackEmail", withExtension: "txt"),
+           let contents = try? String(contentsOf: file, encoding: .utf8) {
+            address = contents.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            #if DEBUG
+            guard ProcessInfo.processInfo.arguments.contains("--mbangle-ui-testing") else { return nil }
+            address = "feedback@example.invalid"
+            #else
+            return nil
+            #endif
+        }
+        guard address.contains("@"), !address.contains(where: \.isWhitespace) else { return nil }
+        var link = URLComponents()
+        link.scheme = "mailto"
+        link.path = address
+        link.queryItems = [URLQueryItem(name: "subject", value: "mbangle feedback")]
+        return link.url
+    }()
 
     var body: some View {
         Form {
@@ -54,11 +75,21 @@ struct FeedbackSettingsView: View {
             }
 
             Section {
-                Link(destination: issuesURL) {
-                    Label("Report an issue", systemImage: "arrow.up.right.square")
+                HStack(spacing: 12) {
+                    Link(destination: issuesURL) {
+                        Label("Report an issue", systemImage: "arrow.up.right.square")
+                    }
+                    .accessibilityIdentifier("feedback-contact-link")
+
+                    if let feedbackURL = Self.feedbackURL {
+                        Link(destination: feedbackURL) {
+                            Label("Email feedback", systemImage: "envelope")
+                        }
+                        .help("Email \(feedbackURL.path)")
+                        .accessibilityIdentifier("feedback-email-link")
+                    }
                 }
                 .buttonStyle(.bordered)
-                .accessibilityIdentifier("feedback-contact-link")
             } header: {
                 Text("Feedback")
             }

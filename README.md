@@ -1,6 +1,6 @@
 # mbangle
 
-**[Download mbangle 1.0.2 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.2/mbangle-1.0.2.dmg)** (.dmg)
+**[Download mbangle 1.0.3 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)** (.dmg)
 
 Set a row of display MacBooks to the same lid angle by sight, sound, or touch.
 Hold **Option** and slowly adjust the lid. The “MacBook Air 15″” title fills with red as you approach the target and turns green when you reach it.

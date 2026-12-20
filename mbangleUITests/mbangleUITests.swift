@@ -177,6 +177,11 @@ final class mbangleUITests: XCTestCase {
         assertToggle(sound, isOn: true)
         assertToggle(haptics, isOn: true)
         XCTAssertTrue(preview.isEnabled)
+        let issues = element("feedback-contact-link", in: app)
+        let email = element("feedback-email-link", in: app)
+        XCTAssertTrue(issues.isHittable)
+        XCTAssertTrue(email.isHittable)
+        XCTAssertFalse(issues.frame.intersects(email.frame))
 
         sound.click()
         assertToggle(sound, isOn: false)
