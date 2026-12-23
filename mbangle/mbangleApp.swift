@@ -31,7 +31,7 @@ private struct ShowcaseCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
-            Button("Show Alignment Controls") { alignment.show() }
+            Button("Adjust Screen") { alignment.show() }
                 .disabled(guide?.isPresented != false)
         }
         CommandGroup(replacing: .help) {

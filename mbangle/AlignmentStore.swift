@@ -34,6 +34,8 @@ final class AlignmentStore: ObservableObject {
     @Published private(set) var target: Double
     @Published private(set) var tolerance: Double
     @Published private(set) var isSensorAvailable: Bool
+    /// Acknowledges an explicit target change; never substitutes for live alignment.
+    @Published private(set) var targetConfirmation: String?
 
     /// Emitted once when fresh raw and displayed readings settle on target.
     /// The app decides whether its current window can deliver sound or a haptic.
@@ -52,6 +54,7 @@ final class AlignmentStore: ObservableObject {
     static let readingLifetime: TimeInterval = 1
     private static let defaultRawTarget = 104.0 // Displayed target: 76°.
     private static let minimumTolerance = 0.5
+    static var defaultTarget: Double { 180 - defaultRawTarget }
 
     init(
         defaults: UserDefaults = .standard,
@@ -158,12 +161,14 @@ final class AlignmentStore: ObservableObject {
     func show() {
         guard !isExpanded else { return }
         let wasActive = needsReadings
+        targetConfirmation = nil
         isExpanded = true
         startIfNeeded(wasActive: wasActive)
     }
 
     func hide() {
         guard isExpanded else { return }
+        targetConfirmation = nil
         isExpanded = false
         stopIfInactive()
     }
@@ -188,6 +193,7 @@ final class AlignmentStore: ObservableObject {
     /// Clear both presentations when the app loses focus or the window closes.
     func dismiss() {
         guard needsReadings else { return }
+        targetConfirmation = nil
         isExpanded = false
         isPeeking = false
         stopIfInactive()
@@ -199,11 +205,19 @@ final class AlignmentStore: ObservableObject {
     }
 
     func setCurrentAsTarget() {
+        targetConfirmation = nil
         refreshReadingValidity()
         guard isExpanded, hasReading, sensor.isAvailable,
               let rawAngle = sensor.latestRawAngle, rawAngle.isFinite,
               (0...180).contains(rawAngle) else { return }
         saveRawTarget(rawAngle)
+        targetConfirmation = String(format: "Saved %.0f° as your target.", target)
+    }
+
+    /// Changing a preference does not require a sensor or start a reading session.
+    func resetTargetToDefault() {
+        saveRawTarget(Self.defaultRawTarget)
+        targetConfirmation = String(format: "Default target restored to %.0f°.", target)
     }
 
     /// Also checked synchronously before calibration, so a delayed timer can
@@ -254,6 +268,7 @@ final class AlignmentStore: ObservableObject {
     }
 
     private func saveRawTarget(_ value: Double) {
+        targetConfirmation = nil
         let rawTarget = Self.normalizedRawTarget(value)
         let displayedTarget = 180 - rawTarget
         if displayedTarget != target {

@@ -8,6 +8,19 @@ The example uses simulated motion and the same title rendering as the showcase. 
 With Reduce Motion enabled, the example shows the aligned state immediately.
 Choose **Help → Welcome to mbangle** from the showcase to see the guide with the current target.
 
+## Alignment controls
+
+The **Adjust screen** button remains visible at the bottom of the showcase.
+Opening it starts live guidance without requiring a held key. Merely displaying the button does not start the sensor.
+The panel leads with the movement direction, labels the current angle and target separately, and provides larger target adjustment buttons.
+**Done** closes the panel; Option feedback and the View-menu shortcut remain available for quick checks.
+
+**Save current position** and the **C** shortcut show a confirmation only after a fresh raw reading has been saved.
+The confirmation acknowledges the saved target, separately from the live alignment status. A failed or expired calibration cannot show a new success message.
+Manual target adjustments, a new calibration attempt, and closing the panel clear the previous confirmation.
+**Use default 76°** saves the original 104° raw / 76° displayed target and confirms the change.
+Resetting the target does not change tolerance or require or start a sensor session.
+
 ## Angles and calibration
 
 The displayed angle is **180° minus the raw sensor angle**, so a raw reading of 104° displays as 76°.
@@ -18,7 +31,7 @@ The live display smooths consecutive readings.
 On the observed MacBook, its decimal place comes from averaging whole-degree samples.
 Other supported sensor descriptors can express fractional degrees through unit conversion.
 
-**Set current angle** rounds the latest fresh, unsmoothed sample to a whole raw degree and saves it.
+**Save current position** rounds the latest fresh, unsmoothed sample to a whole raw degree and saves it.
 The arrow keys and the tray’s − and + buttons adjust the displayed target by 1°.
 Each Mac keeps its own target across launches.
 
@@ -74,12 +87,12 @@ Normal launches use real sensor discovery.
 
 | Source | Coverage |
 | --- | --- |
-| [Alignment model tests](../mbangleTests/mbangleTests.swift) | Angle conversion, calibration, saved targets, migration, direction, title fill, reading freshness, and overlapping tray and Option use |
+| [Alignment model tests](../mbangleTests/mbangleTests.swift) | Angle conversion, calibration and its confirmation, default-target restoration, saved targets, migration, direction, title fill, reading freshness, and overlapping tray and Option use |
 | [Confirmation timing tests](../mbangleTests/AlignmentHapticGateTests.swift) | Raw and smoothed agreement, stability, jitter, target changes, and cooldown |
 | [Feedback tests](../mbangleTests/AlignmentFeedbackTests.swift) | Independent settings, output requests, preview behavior, and decoding the bundled tick |
 | [Sensor tests](../mbangleTests/NativeAngleSensorTests.swift) | Delayed or failed reads, cancellation, retry timing, serialization, metadata conversion, and recovery |
 | [Welcome tests](../mbangleTests/WelcomeGuideTests.swift) | First launch, dismissal, reopening, and calibration preservation |
-| [UI tests](../mbangleUITests/mbangleUITests.swift) | Welcome and Help, default target, unavailable hardware, calibration, keyboard controls, accessible title feedback, Settings, and isolation across launches |
+| [UI tests](../mbangleUITests/mbangleUITests.swift) | Welcome and Help, visible alignment entry, default-target restoration, unavailable hardware, calibration confirmation, keyboard controls, accessible title feedback, Settings, and isolation across launches |
 | [UI test fixtures](../mbangle/UITestConfiguration.swift) | Supplies unavailable or 104° raw input and silent feedback for Debug UI tests |
 
 For hardware observations, polling, and verification status, see the [sensor design](SENSOR_DESIGN.md).

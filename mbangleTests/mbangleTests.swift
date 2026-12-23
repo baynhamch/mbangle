@@ -49,6 +49,7 @@ final class mbangleTests: XCTestCase {
             XCTAssertEqual(store.correction, "Sensor unavailable")
             store.setCurrentAsTarget()
             XCTAssertNil(defaults.object(forKey: "targetAngle"))
+            XCTAssertNil(store.targetConfirmation)
         }
     }
 
@@ -193,6 +194,7 @@ final class mbangleTests: XCTestCase {
             XCTAssertEqual(store.target, 76)
             XCTAssertNil(defaults.object(forKey: "targetAngle"))
             XCTAssertNil(store.angle)
+            XCTAssertNil(store.targetConfirmation)
         }
     }
 
@@ -238,6 +240,7 @@ final class mbangleTests: XCTestCase {
             store.setCurrentAsTarget()
             XCTAssertFalse(store.hasReading)
             XCTAssertNil(defaults.object(forKey: "targetAngle"))
+            XCTAssertNil(store.targetConfirmation)
 
             for invalidTime in [clock.time - 2, clock.time + 1, .nan, .infinity] {
                 sensor.latestSampleTime = invalidTime
@@ -273,6 +276,40 @@ final class mbangleTests: XCTestCase {
             XCTAssertEqual(defaults.double(forKey: "targetAngle"), 179)
             let restored = AlignmentStore(defaults: defaults, sensor: TestSensor())
             XCTAssertEqual(restored.target, 1)
+        }
+    }
+
+    func testResetTargetRestoresDefaultAndPersistsWithoutRestartingSensor() {
+        withStore { _, sensor, defaults in
+            defaults.set(1.25, forKey: "toleranceDegrees")
+            let store = AlignmentStore(defaults: defaults, sensor: sensor,
+                                       now: { 100 }, automaticallyMonitorFreshness: false)
+            defer { store.dismiss() }
+            store.show()
+            sensor.send(130)
+            store.setCurrentAsTarget()
+            XCTAssertEqual(store.target, 50)
+            XCTAssertEqual(store.targetConfirmation, "Saved 50° as your target.")
+
+            store.resetTargetToDefault()
+            XCTAssertEqual(AlignmentStore.defaultTarget, 76)
+            XCTAssertEqual(store.target, AlignmentStore.defaultTarget)
+            XCTAssertEqual(defaults.double(forKey: "targetAngle"), 104)
+            XCTAssertEqual(store.targetConfirmation, "Default target restored to 76°.")
+            XCTAssertEqual(store.tolerance, 1.25)
+            XCTAssertEqual(defaults.double(forKey: "toleranceDegrees"), 1.25)
+            XCTAssertEqual(store.angle, 50, "Resetting the target must not replace the live reading.")
+            XCTAssertEqual(sensor.starts, 1)
+            XCTAssertEqual(sensor.stops, 0)
+
+            let restored = AlignmentStore(defaults: defaults, sensor: TestSensor())
+            XCTAssertEqual(restored.target, 76)
+            XCTAssertEqual(restored.tolerance, 1.25)
+            XCTAssertNil(restored.targetConfirmation, "Confirmation is specific to the current action.")
+
+            store.adjustTarget(by: 1)
+            XCTAssertEqual(store.target, 77)
+            XCTAssertNil(store.targetConfirmation)
         }
     }
 
@@ -362,6 +399,7 @@ final class mbangleTests: XCTestCase {
             store.setCurrentAsTarget()
             XCTAssertEqual(store.target, 50)
             XCTAssertEqual(defaults.double(forKey: "targetAngle"), 130)
+            XCTAssertEqual(store.targetConfirmation, "Saved 50° as your target.")
             let restored = AlignmentStore(defaults: defaults, sensor: TestSensor())
             XCTAssertEqual(restored.target, 50)
         }
@@ -376,10 +414,13 @@ final class mbangleTests: XCTestCase {
             XCTAssertEqual(sensor.starts, 1)
             sensor.send(127)
             XCTAssertEqual(store.angle, 53)
+            store.setCurrentAsTarget()
+            XCTAssertNotNil(store.targetConfirmation)
             store.hide()
             store.hide()
             XCTAssertEqual(sensor.stops, 1)
             XCTAssertNil(store.angle)
+            XCTAssertNil(store.targetConfirmation)
             sensor.send(128)
             XCTAssertNil(store.angle)
             store.show()
@@ -412,6 +453,7 @@ final class mbangleTests: XCTestCase {
             store.setCurrentAsTarget()
             XCTAssertEqual(store.target, 76)
             XCTAssertNil(defaults.object(forKey: "targetAngle"))
+            XCTAssertNil(store.targetConfirmation)
         }
     }
 
@@ -443,7 +485,17 @@ final class mbangleTests: XCTestCase {
                 store.setCurrentAsTarget()
                 XCTAssertEqual(store.target, 76)
                 XCTAssertNil(defaults.object(forKey: "targetAngle"))
+                XCTAssertNil(store.targetConfirmation)
             }
+
+            sensor.send(130)
+            store.setCurrentAsTarget()
+            XCTAssertEqual(store.targetConfirmation, "Saved 50° as your target.")
+            sensor.send(130, rawAngle: nil)
+            store.setCurrentAsTarget()
+            XCTAssertNil(store.targetConfirmation, "A failed save must clear the previous success notice.")
+            XCTAssertEqual(store.target, 50)
+            XCTAssertEqual(defaults.double(forKey: "targetAngle"), 130)
         }
     }
 
@@ -470,6 +522,7 @@ final class mbangleTests: XCTestCase {
             XCTAssertGreaterThan(store.titleFillFraction, 0)
             store.setCurrentAsTarget()
             XCTAssertNil(defaults.object(forKey: "targetAngle"))
+            XCTAssertNil(store.targetConfirmation)
             store.endPeek()
             store.endPeek()
             XCTAssertFalse(store.isPeeking)
@@ -523,11 +576,14 @@ final class mbangleTests: XCTestCase {
             store.show()
             store.beginPeek()
             sensor.send(130)
+            store.setCurrentAsTarget()
+            XCTAssertNotNil(store.targetConfirmation)
             store.dismiss()
             store.dismiss()
             XCTAssertFalse(store.isExpanded)
             XCTAssertFalse(store.isPeeking)
             XCTAssertNil(store.angle)
+            XCTAssertNil(store.targetConfirmation)
             XCTAssertEqual(store.titleFillFraction, 0)
             XCTAssertEqual(sensor.starts, 1)
             XCTAssertEqual(sensor.stops, 1)

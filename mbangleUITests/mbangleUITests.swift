@@ -35,7 +35,7 @@ final class mbangleUITests: XCTestCase {
         assertGone(start)
         XCTAssertTrue(element("alignment-title", in: app).waitForExistence(timeout: 5))
         app.menuBars.menuBarItems["View"].click()
-        let controls = app.menuItems["Show Alignment Controls"]
+        let controls = app.menuItems["Adjust Screen"]
         XCTAssertTrue(controls.isEnabled)
         // Exercise the keyboard path through the menu without the Option modifier.
         app.typeKey(.downArrow, modifierFlags: [])
@@ -95,8 +95,31 @@ final class mbangleUITests: XCTestCase {
         XCTAssertFalse(app.buttons["set-current-angle"].isEnabled)
         assertText("76°", in: element("target-angle", in: app))
 
+        app.buttons["Increase target angle"].click()
+        assertText("77°", in: element("target-angle", in: app))
+        let reset = app.buttons["reset-target"]
+        XCTAssertTrue(reset.isEnabled, "Restoring a target does not require a sensor reading.")
+        reset.click()
+        assertText("76°", in: element("target-angle", in: app))
+        let confirmation = element("target-confirmation", in: app)
+        assertText("Default target restored to 76°.", in: confirmation)
+        XCTAssertFalse(app.buttons["set-current-angle"].isEnabled)
+        app.typeKey("c", modifierFlags: [])
+        assertGone(confirmation)
+        assertText("76°", in: element("target-angle", in: app))
+
         app.typeKey(.escape, modifierFlags: [])
         assertGone(element("alignment-tray", in: app))
+    }
+
+    func testKeyboardShortcutStillTogglesAlignmentControls() {
+        let app = launch(sensor: "raw104")
+        defer { app.terminate() }
+        app.typeKey("l", modifierFlags: [.control, .option, .shift])
+        XCTAssertTrue(element("alignment-tray", in: app).waitForExistence(timeout: 5))
+        app.typeKey("l", modifierFlags: [.control, .option, .shift])
+        assertGone(element("alignment-tray", in: app))
+        XCTAssertTrue(app.buttons["alignment-reveal"].isHittable)
     }
 
     func testRaw104FixtureCalibratesTo76AndAdjustsByWholeDegrees() {
@@ -113,6 +136,15 @@ final class mbangleUITests: XCTestCase {
         app.buttons["set-current-angle"].click()
         assertText("76°", in: target)
         assertText("On target", in: element("alignment-status", in: app))
+        let confirmation = element("target-confirmation", in: app)
+        assertText("Saved 76° as your target.", in: confirmation)
+
+        app.buttons["Increase target angle"].click()
+        assertText("77°", in: target)
+        assertGone(confirmation)
+        app.typeKey("c", modifierFlags: [])
+        assertText("76°", in: target)
+        assertText("Saved 76° as your target.", in: confirmation)
 
         app.buttons["Increase target angle"].click()
         assertText("77°", in: target)
@@ -126,8 +158,12 @@ final class mbangleUITests: XCTestCase {
         assertText("77°", in: target)
         app.typeKey(.downArrow, modifierFlags: [.shift])
         assertText("76°", in: target)
+        app.typeKey("c", modifierFlags: [])
+        assertText("Saved 76° as your target.", in: confirmation)
         app.buttons["alignment-done"].click()
         assertGone(element("alignment-tray", in: app))
+        openTray(in: app)
+        assertGone(confirmation)
     }
 
     func testOptionHoldShowsFeedbackAndReleaseRestoresNormalTitle() {
@@ -137,6 +173,9 @@ final class mbangleUITests: XCTestCase {
         XCTAssertFalse(element("alignment-tray", in: app).exists)
         let title = element("alignment-title", in: app)
         assertLabel("MacBook Air 15-inch", in: title)
+        let reveal = app.buttons["alignment-reveal"]
+        XCTAssertTrue(reveal.waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal.isHittable, "Adjust screen must be available without holding Option.")
 
         XCUIElement.perform(withKeyModifiers: [.option]) {
             // An actual modified UI action exercises flagsChanged and the focused window.
@@ -147,7 +186,9 @@ final class mbangleUITests: XCTestCase {
         }
 
         assertLabel("MacBook Air 15-inch", in: title)
-        assertGone(app.buttons["alignment-reveal"])
+        XCTAssertTrue(reveal.isEnabled)
+        XCTAssertTrue(reveal.isHittable)
+        XCTAssertFalse(element("alignment-tray", in: app).exists)
     }
 
     func testFixtureTargetAdjustmentDoesNotPersistBetweenLaunches() {
@@ -250,7 +291,11 @@ final class mbangleUITests: XCTestCase {
     }
 
     private func openTray(in app: XCUIApplication) {
-        app.typeKey("l", modifierFlags: [.control, .option, .shift])
+        let reveal = app.buttons["alignment-reveal"]
+        XCTAssertTrue(reveal.waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal.isEnabled)
+        XCTAssertTrue(reveal.isHittable)
+        reveal.click()
         XCTAssertTrue(element("alignment-tray", in: app).waitForExistence(timeout: 5))
     }
 
