@@ -3,8 +3,13 @@
 **[Download mbangle 1.0.3 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)** (.dmg)
 
 Set a row of display MacBooks to the same lid angle by sight, sound, or touch.
-Hold **Option** and slowly adjust the lid. The “MacBook Air 15″” title fills with red as you approach the target and turns green when you reach it.
-Once the lid settles, a soft tick and a trackpad tap can confirm alignment. Release Option to return to the showcase.
+Click **Adjust screen** at the bottom of the showcase for live, easy-to-read directions.
+Leave the panel open while you move the lid; no key needs to be held.
+It shows your current angle, saved target, and whether to open or close the lid.
+Once the lid settles, a soft tick and a trackpad tap can confirm alignment.
+
+For a quick check, hold **Option** instead. The “MacBook Air 15″” title fills with red as you approach the target and turns green when you reach it.
+Release Option to return to the showcase.
 
 ![The MacBook Air title in three states: normal, partially filled in red as the lid approaches its target, and green when aligned.](docs/title-feedback.png)
 
@@ -23,11 +28,11 @@ During an Apple Store display reset, team members can align displays independent
 ### Aligning by sound or touch
 
 1. Choose **Try feedback** on the welcome screen or in **mbangle → Settings** to learn the cues. Check the sound volume and rest a finger on a Force Touch trackpad to feel the tap.
-2. With the showcase focused, hold **Option** and move the lid in small steps. Pause after each step so the reading can settle. Release Option when you hear the tick or feel the tap.
+2. Click **Adjust screen** and move the lid in small steps. Pause after each step so the reading can settle. Choose **Done** when you hear the tick or feel the tap. You can also hold **Option** for a quick check, then release it when aligned.
 3. Repeat on each supported MacBook using the same target. The default is **76°**.
 
 The tick and tap confirm alignment. Silence can also mean that feedback is off or a sensor reading is unavailable.
-To check which way to move, choose **View → Show Alignment Controls** and use VoiceOver to read the status in the tray. It reports “Open lid” or “Close lid” and the remaining angle, “On target,” or the sensor status.
+To check which way to move, click **Adjust screen** or choose **View → Adjust Screen** and use VoiceOver to read the status. It reports “Open lid” or “Close lid” and the remaining angle, “On target,” or the sensor status.
 
 ## Run
 
@@ -45,21 +50,24 @@ Click **Get Started** or press Return or Escape to continue. To watch again, cho
 The example runs without a sensor and leaves your target unchanged.
 
 Fresh installs use a **76° target** and a **±0.5° tolerance**.
-Focus the showcase window on each MacBook, hold **Option**, and move the lid until you hear the tick, feel the tap, or see the title turn green.
+On each MacBook, click **Adjust screen** and follow the direction until the panel says **On target**, or hold **Option** for title feedback.
 
 **To match a different angle**, position the first lid where you want it.
-Press **⌃⌥⇧L** to open the tray, let the lid settle, then choose **Set current angle**.
-On the other MacBooks, use **↑ / ↓** in the tray to select that same target.
+Click **Adjust screen**, let the lid settle, then choose **Save current position**.
+A confirmation tells you which target was saved. On the other MacBooks, use the **− / +** buttons or **↑ / ↓** to select that same target.
 Each Mac saves its target in whole degrees and remembers it across launches.
+Choose **Use default 76°** to restore the original target at any time, including when no sensor is available.
 
 | Control | Action |
 | --- | --- |
+| **Adjust screen** | Open live guidance without holding a key |
 | Hold **Option** | Show title feedback while the showcase is focused |
-| **View → Show Alignment Controls** | Open the alignment tray from the menu bar |
+| **View → Adjust Screen** | Open the alignment tray from the menu bar |
 | **⌃⌥⇧L** | Open or close the alignment tray |
-| **Option-click** the line at the bottom of the window | Open the tray |
-| **C** or **Set current angle** | Save the current lid position as the target while the tray is open |
+| **C** or **Save current position** | Save the current lid position as the target while the panel is open |
 | **↑ / ↓** or **− / +** | Adjust the target by 1° in the tray |
+| **Use default 76°** | Restore and save the original target |
+| **Done** | Close live guidance |
 | **Escape** | Dismiss the tray and feedback |
 
 ## Settings

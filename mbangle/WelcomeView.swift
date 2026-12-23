@@ -82,11 +82,11 @@ struct WelcomeView: View {
             }
 
             let degrees = String(format: "%.0f°", target)
-            Text("To change the \(degrees) target later, press **⌃⌥⇧L**.")
+            Text("Choose **Adjust screen** to change the \(degrees) target or save your own position.")
                 .font(.system(size: 13))
                 .foregroundStyle(Color(white: 0.33))
                 .padding(.top, 12)
-                .accessibilityLabel("To change the \(degrees) target later, choose Show Alignment Controls in the View menu.")
+                .accessibilityLabel("Choose Adjust screen to change the \(degrees) target or save your current position. Adjust Screen is also available in the View menu.")
                 .accessibilityIdentifier("welcome-target")
 
             Button { dismiss() } label: {

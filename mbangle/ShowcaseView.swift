@@ -18,8 +18,8 @@ struct ShowcaseView: View {
     let feedback: AlignmentFeedback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var detail: ShowcaseDetail?
-    @State private var hoveringHandle = false
-    @FocusState private var handleFocused: Bool
+    @State private var hoveringAdjustment = false
+    @FocusState private var adjustmentFocused: Bool
 
     var body: some View {
         GeometryReader { geometry in
@@ -47,29 +47,31 @@ struct ShowcaseView: View {
                         .onTapGesture { alignment.hide() }
                         .accessibilityHidden(true)
                     AlignmentTray(alignment: alignment)
-                        .frame(width: min(600, geometry.size.width - 48))
+                        .frame(width: min(640, geometry.size.width - 48))
                         .padding(.bottom, 18)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                         .zIndex(1)
                 } else {
                     Button { alignment.show() } label: {
-                        Capsule()
-                            .fill(ShowcaseStyle.ink.opacity(hoveringHandle ? 0.44 : 0.22))
-                            .frame(width: hoveringHandle ? 68 : 48, height: 4)
-                            .frame(width: 112, height: 32)
-                            .contentShape(Rectangle())
+                        Label("Adjust screen", systemImage: "laptopcomputer")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(hoveringAdjustment ? ShowcaseStyle.ink : ShowcaseStyle.secondary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(.regularMaterial, in: Capsule())
+                            .overlay(Capsule().strokeBorder(.black.opacity(hoveringAdjustment ? 0.15 : 0.08)))
+                            .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .focused($handleFocused)
-                    .onHover { hoveringHandle = $0 }
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: hoveringHandle)
-                    .accessibilityLabel("Show alignment controls")
+                    .focused($adjustmentFocused)
+                    .onHover { hoveringAdjustment = $0 }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: hoveringAdjustment)
+                    .accessibilityLabel("Adjust screen")
+                    .accessibilityHint("Show the current angle, follow alignment guidance, or save a target position.")
                     .accessibilityIdentifier("alignment-reveal")
-                    .help("Show alignment controls · ⌃⌥⇧L")
-                    .opacity(alignment.isPeeking ? 1 : 0)
-                    .disabled(!alignment.isPeeking)
-                    .accessibilityHidden(!alignment.isPeeking)
-                    .padding(.bottom, 6)
+                    .help("Adjust screen · ⌃⌥⇧L. Hold Option for a quick check.")
+                    .padding(.bottom, 18)
                     .transition(.opacity)
                 }
             }
@@ -90,7 +92,9 @@ struct ShowcaseView: View {
             if selected != nil { alignment.dismiss() }
         }
         .onChange(of: alignment.isExpanded) { _, expanded in
-            handleFocused = !expanded
+            adjustmentFocused = !expanded && NSApp.isActive
+                && NSApp.keyWindow?.identifier?.rawValue == "mbangle-showcase"
+                && detail == nil && !welcome.isPresented
         }
     }
 
@@ -276,91 +280,193 @@ private struct AlignmentTray: View {
     @FocusState private var closeFocused: Bool
 
     private var statusColor: Color {
-        alignment.angle == nil ? ShowcaseStyle.secondary : (alignment.isOnTarget ? Color(red: 0.12, green: 0.48, blue: 0.29) : ShowcaseStyle.ink)
+        !alignment.hasReading ? ShowcaseStyle.secondary : (alignment.isOnTarget ? Color(red: 0.12, green: 0.48, blue: 0.29) : ShowcaseStyle.ink)
+    }
+
+    private var statusSymbol: String {
+        guard alignment.hasReading else { return "waveform.slash" }
+        if alignment.isOnTarget { return "checkmark.circle.fill" }
+        return (alignment.angle ?? 0) > alignment.target ? "arrow.up" : "arrow.down"
+    }
+
+    private var currentAngleText: String {
+        guard alignment.hasReading, let angle = alignment.angle else { return "—" }
+        return String(format: "%.1f°", angle)
+    }
+
+    private var guidance: String {
+        guard alignment.hasReading else {
+            return alignment.isSensorAvailable
+                ? "Waiting for a fresh reading from this MacBook."
+                : "Live guidance requires a supported MacBook. You can still change the target."
+        }
+        if alignment.isOnTarget { return "Your screen matches the saved target." }
+        return (alignment.angle ?? 0) > alignment.target
+            ? "Gently open the screen to reach your target."
+            : "Gently close the screen to reach your target."
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Button { alignment.hide() } label: {
-                Capsule().fill(.black.opacity(0.18))
-                    .frame(width: 36, height: 4)
-                    .frame(width: 90, height: 24)
-                    .contentShape(Rectangle())
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Adjust your screen")
+                        .font(.system(size: 21, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Move the screen until it matches your target.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(ShowcaseStyle.secondary)
+                }
+                Spacer(minLength: 0)
+                Button { alignment.hide() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 32, height: 32)
+                        .background(.black.opacity(0.05), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .focused($closeFocused)
+                .accessibilityLabel("Close screen adjustments")
+                .accessibilityIdentifier("alignment-hide")
+                .help("Close adjustments · Esc")
             }
-            .buttonStyle(.plain)
-            .focused($closeFocused)
-            .accessibilityLabel("Hide alignment controls")
-            .accessibilityIdentifier("alignment-hide")
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 18)
+
+            HStack(spacing: 14) {
+                Image(systemName: statusSymbol)
+                    .font(.system(size: 26, weight: .medium))
+                    .frame(width: 36)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(alignment.correction)
+                        .font(.system(size: 23, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("alignment-status")
+                    Text(guidance)
+                        .font(.system(size: 13))
+                        .foregroundStyle(ShowcaseStyle.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(statusColor)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(statusColor.opacity(0.055), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .padding(.horizontal, 24)
 
             HStack(alignment: .center, spacing: 24) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("LID ANGLE")
-                        .font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Current angle")
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(ShowcaseStyle.secondary)
-                    Text(alignment.angle.map { String(format: "%.1f°", $0) } ?? "—")
-                        .font(.system(size: 38, weight: .medium, design: .rounded))
+                    Text(currentAngleText)
+                        .font(.system(size: 36, weight: .medium, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(statusColor)
                         .accessibilityIdentifier("live-angle")
-                }
-                .frame(width: 140, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 13) {
-                    Label(alignment.correction, systemImage: alignment.angle == nil ? "waveform.slash" : alignment.isOnTarget ? "checkmark.circle.fill" : (alignment.angle ?? 0) > alignment.target ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(statusColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("alignment-status")
-                    AlignmentScale(angle: alignment.angle, target: alignment.target, tolerance: alignment.tolerance, onTarget: alignment.isOnTarget)
-                        .frame(height: 12)
-                        .accessibilityHidden(true)
+                        .accessibilityHint("The current screen angle in degrees. It updates as you move the screen.")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(alignment: .trailing, spacing: 8) {
-                    Text("TARGET")
-                        .font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                Divider().frame(height: 62)
+
+                VStack(alignment: .trailing, spacing: 7) {
+                    Text("Target angle")
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(ShowcaseStyle.secondary)
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         adjustButton(symbol: "minus", label: "Decrease target angle", step: -1)
                         Text(String(format: "%.0f°", alignment.target))
-                            .font(.system(size: 17, weight: .semibold)).monospacedDigit()
-                            .frame(minWidth: 66)
+                            .font(.system(size: 28, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .frame(minWidth: 76)
                             .accessibilityIdentifier("target-angle")
+                            .accessibilityHint("Your saved target in degrees. Use the minus and plus buttons to change it.")
                         adjustButton(symbol: "plus", label: "Increase target angle", step: 1)
                     }
-                    Button("Set current angle") { alignment.setCurrentAsTarget() }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(alignment.hasReading ? Color.accentColor : ShowcaseStyle.secondary)
-                        .disabled(!alignment.hasReading)
-                        .accessibilityIdentifier("set-current-angle")
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, 24)
-            .padding(.top, 2)
+            .padding(.vertical, 20)
+
+            AlignmentScale(angle: alignment.hasReading ? alignment.angle : nil,
+                           target: alignment.target, tolerance: alignment.tolerance,
+                           onTarget: alignment.isOnTarget)
+                .frame(height: 12)
+                .accessibilityHidden(true)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 20)
+
+            HStack(spacing: 12) {
+                Button { alignment.setCurrentAsTarget() } label: {
+                    Label("Save current position", systemImage: "bookmark")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(!alignment.hasReading)
+                .accessibilityHint("Saves the current screen position as your target for next time.")
+                .accessibilityIdentifier("set-current-angle")
+                .help("Save current position · C")
+
+                Spacer(minLength: 0)
+
+                Button("Use default \(String(format: "%.0f°", AlignmentStore.defaultTarget))") {
+                    alignment.resetTargetToDefault()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .accessibilityIdentifier("reset-target")
+            }
+            .padding(.horizontal, 24)
+
+            HStack(spacing: 6) {
+                if let confirmation = alignment.targetConfirmation {
+                    Label(confirmation, systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Color(red: 0.12, green: 0.48, blue: 0.29))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(confirmation)
+                        .accessibilityIdentifier("target-confirmation")
+                } else {
+                    Text("Your target is saved for next time.")
+                        .foregroundStyle(ShowcaseStyle.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 12))
+            .frame(minHeight: 18, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.top, 9)
             .padding(.bottom, 20)
 
             Divider().opacity(0.55)
             HStack {
-                Text("C set target   ·   ↑↓ adjust by 1°")
+                Text("Hold ⌥ for a quick check")
+                    .font(.system(size: 12))
+                    .foregroundStyle(ShowcaseStyle.secondary)
+                    .accessibilityLabel("Hold Option for a quick check")
                 Spacer()
                 Button("Done") { alignment.hide() }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                     .fontWeight(.medium)
+                    .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("alignment-done")
-                Text("esc").foregroundStyle(ShowcaseStyle.secondary.opacity(0.7))
+                    .help("Close adjustments · Esc")
             }
-            .font(.system(size: 11))
-            .foregroundStyle(ShowcaseStyle.secondary)
             .padding(.horizontal, 24)
-            .padding(.vertical, 12)
+            .padding(.vertical, 14)
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.8), lineWidth: 1))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.8), lineWidth: 1))
         .shadow(color: .black.opacity(0.15), radius: 24, x: 0, y: 8)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Lid alignment")
+        .accessibilityLabel("Screen alignment")
         .accessibilityIdentifier("alignment-tray")
         .onAppear { closeFocused = true }
     }
@@ -368,12 +474,16 @@ private struct AlignmentTray: View {
     private func adjustButton(symbol: String, label: String, step: Double) -> some View {
         Button { alignment.adjustTarget(by: step) } label: {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .medium))
-                .frame(width: 24, height: 24)
-                .background(.black.opacity(0.045), in: Circle())
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 38, height: 36)
+                .background(.black.opacity(0.055), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
+        .disabled(step < 0 ? alignment.target <= 0 : alignment.target >= 180)
         .accessibilityLabel(label)
+        .accessibilityHint("Changes the saved target by one degree. You can also use the up and down arrow keys.")
+        .help("\(label) by 1°")
     }
 }
 
