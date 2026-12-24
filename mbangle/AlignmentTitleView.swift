@@ -3,6 +3,14 @@
 
 import SwiftUI
 
+/// Center samples from the reference swatches, in their original Display P3 profile.
+enum AlignmentPalette {
+    static let approaching = Color(.displayP3, red: 187 / 255, green: 39 / 255, blue: 26 / 255)
+    static let aligned = Color(.displayP3, red: 94 / 255, green: 205 / 255, blue: 110 / 255)
+    static let checking = Color(red: 0.24, green: 0.41, blue: 0.60)
+    static let greenEdge = Color(red: 0.0, green: 0.28, blue: 0.14)
+}
+
 /// Quiet, momentary feedback, confined to the glyphs of the existing heading.
 struct AlignmentTitleView: View {
     @ObservedObject var alignment: AlignmentStore
@@ -36,6 +44,7 @@ struct AlignmentTitleText: View {
     let onTarget: Bool
     let visible: Bool
     var checking = false
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var title: some View {
         Text("MacBook Air 15″")
@@ -44,10 +53,8 @@ struct AlignmentTitleText: View {
     }
 
     private var tint: Color {
-        if checking { return Color(red: 0.24, green: 0.41, blue: 0.60) }
-        return onTarget
-            ? Color(red: 0.20, green: 0.56, blue: 0.35)
-            : Color(red: 0.70, green: 0.25, blue: 0.25)
+        if checking { return AlignmentPalette.checking.opacity(0.62) }
+        return onTarget ? AlignmentPalette.aligned : AlignmentPalette.approaching
     }
 
     var body: some View {
@@ -56,7 +63,7 @@ struct AlignmentTitleText: View {
             .overlay {
                 GeometryReader { geometry in
                     Rectangle()
-                        .fill(tint.opacity(0.62))
+                        .fill(tint)
                         .frame(width: geometry.size.width * fill)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -65,5 +72,8 @@ struct AlignmentTitleText: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
+            // Give the bright green a fine edge on the light background.
+            .shadow(color: visible && onTarget ? AlignmentPalette.greenEdge : .clear,
+                    radius: contrast == .increased ? 1.2 : 0.55)
     }
 }

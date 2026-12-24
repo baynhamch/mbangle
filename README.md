@@ -1,6 +1,6 @@
 # mbangle
 
-**[Download mbangle Demo 1.0.4 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.4-demo.1/mbangle-Demo-1.0.4.dmg)** · [Demo notes](https://github.com/baynhamch/mbangle/releases/tag/v1.0.4-demo.1) · [Download stable 1.0.3](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)
+**[Download mbangle 1.0.4 Demo 2 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.4-demo.2/mbangle-Demo-1.0.4-2.dmg)** · [Demo notes](https://github.com/baynhamch/mbangle/releases/tag/v1.0.4-demo.2) · [Download stable 1.0.3](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)
 
 Set a row of display MacBooks to the same lid angle by sight, sound, or touch.
 Hold **Option** for a quick check, or tap **L** to adjust the lid with one hand in Live mode. Follow the arrow and the remaining degrees below the title. When you see **Let go · Checking…**, release the lid. If it stays aligned, **On target** appears briefly and the showcase returns automatically.
@@ -9,15 +9,15 @@ The demo adds Live mode, rising ticks, directional guidance and Auto Finish. It 
 
 ## Try the demo
 
-1. Open **mbangle-Demo-1.0.4.dmg** and drag **mbangle Demo** to **Applications**.
+1. Open **mbangle-Demo-1.0.4-2.dmg** and drag **mbangle Demo** to **Applications**. If you have the first demo, quit it before replacing it. Your demo settings carry over.
 2. Eject the disk image and open **mbangle Demo** from Applications. Choose **Try feedback** to hear the cues, then **Get Started**.
 3. Press **L** and adjust the lid with one hand. Follow the arrows and release the lid when prompted. Press **Esc** to cancel at any time.
 
 Requires macOS 14 or later on Apple silicon or Intel. Live readings require a [supported MacBook lid-angle sensor](docs/SENSOR_DESIGN.md#sensor-compatibility). You can try the example and feedback on other Macs.
 
-![The MacBook Air title in three states: normal, partially filled in red as the lid approaches its target, and green when aligned.](docs/title-feedback.png)
+![A partially red MacBook Air title with an up arrow and “Open lid 3.0°” beside a green title with a checkmark and “On target”.](docs/title-feedback.png)
 
-*Title feedback rendered from the app with example readings.*
+*Demo 2 uses brighter red and green fills. The arrows, degree readings and checkmark stay dark so you can follow them independently of color.*
 
 ## Accessibility
 

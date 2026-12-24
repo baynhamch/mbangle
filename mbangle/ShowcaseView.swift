@@ -332,7 +332,7 @@ private struct AlignmentTray: View {
     @FocusState private var closeFocused: Bool
 
     private var statusColor: Color {
-        alignment.angle == nil ? ShowcaseStyle.secondary : (alignment.isOnTarget ? Color(red: 0.12, green: 0.48, blue: 0.29) : ShowcaseStyle.ink)
+        alignment.angle == nil ? ShowcaseStyle.secondary : ShowcaseStyle.ink
     }
 
     var body: some View {
@@ -368,7 +368,8 @@ private struct AlignmentTray: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("alignment-status")
                     AlignmentScale(angle: alignment.angle, target: alignment.target,
-                                   tolerance: alignment.displayTolerance, onTarget: alignment.isOnTarget)
+                                   tolerance: alignment.displayTolerance, onTarget: alignment.isOnTarget,
+                                   checking: alignment.verificationProgress != nil)
                         .frame(height: 12)
                         .accessibilityHidden(true)
                 }
@@ -439,18 +440,26 @@ private struct AlignmentScale: View {
     var target: Double
     var tolerance: Double
     var onTarget: Bool
+    var checking: Bool
+
+    private var marker: Color {
+        if checking { return AlignmentPalette.checking }
+        return onTarget ? AlignmentPalette.aligned : AlignmentPalette.approaching
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
             ZStack {
                 Capsule().fill(.black.opacity(0.08)).frame(height: 3)
-                Capsule().fill(Color.green.opacity(0.18))
+                Capsule().fill(AlignmentPalette.aligned.opacity(0.24))
                     .frame(width: min(width, max(8, width * tolerance / 5)), height: 7)
                 Rectangle().fill(.black.opacity(0.25)).frame(width: 1, height: 12)
                 if let angle {
-                    Circle().fill(onTarget ? Color(red: 0.12, green: 0.48, blue: 0.29) : ShowcaseStyle.ink)
-                        .frame(width: 7, height: 7)
-                        .offset(x: CGFloat(min(5, max(-5, angle - target))) / 10 * (width - 8))
+                    Circle().fill(marker)
+                        .overlay(Circle().strokeBorder(ShowcaseStyle.ink, lineWidth: 1))
+                        .frame(width: 9, height: 9)
+                        .offset(x: CGFloat(min(5, max(-5, angle - target))) / 10 * (width - 9))
                 }
             }
             .frame(width: width, height: geometry.size.height)

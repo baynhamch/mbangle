@@ -148,7 +148,7 @@ private struct AlignmentExample: View {
                 Label(aligned || reduceMotion ? "Example · On target" : "Example · Adjusting…",
                       systemImage: aligned || reduceMotion ? "checkmark.circle.fill" : "arrow.up.and.down")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(aligned || reduceMotion ? Color(red: 0.12, green: 0.43, blue: 0.26) : .secondary)
+                    .foregroundStyle(Color.primary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Example. Follow the arrow until a checkmark indicates alignment.")
@@ -193,7 +193,7 @@ private struct LidIllustration: View {
         ZStack(alignment: .bottomLeading) {
             Circle()
                 .trim(from: 0.75, to: 1)
-                .stroke(Color.mint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(AlignmentPalette.aligned, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .frame(width: 54, height: 54)
                 .offset(x: -24, y: 21)
             Capsule()
