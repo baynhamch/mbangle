@@ -17,9 +17,16 @@ enum UITestConfiguration {
 
     static func makeFeedbackIfRequested() -> AlignmentFeedback? {
         guard ProcessInfo.processInfo.arguments.contains("--mbangle-ui-testing") else { return nil }
-        // UI automation changes only this in-memory store and never plays sounds
-        // or trackpad feedback on the host machine.
-        return AlignmentFeedback(defaults: MemoryUITestDefaults(), playSound: {}, playApproach: { _ in }, performHaptic: {})
+        // Exercise the demo controls without playing audio or touching user preferences.
+        return AlignmentFeedback(defaults: MemoryUITestDefaults(), playSound: {},
+            playApproach: { _ in }, performHaptic: {},
+            bundledClipURL: URL(fileURLWithPath: "/fixtures/FreddieAyOh.wav"),
+            loadClip: { _ in SilentClip() })
+    }
+
+    private final class SilentClip: AlignmentClip {
+        func play(level: Int?) -> Bool { true }
+        func stop() {}
     }
 
     static func makeStoreIfRequested() -> AlignmentStore? {

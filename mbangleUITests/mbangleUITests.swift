@@ -243,7 +243,8 @@ final class mbangleUITests: XCTestCase {
         assertToggle(freddie, isOn: true)
         XCTAssertTrue(choose.waitForExistence(timeout: 5))
         XCTAssertTrue(choose.isHittable)
-        XCTAssertTrue(element("feedback-freddie-status", in: app).exists)
+        assertText("Ay-Oh · Built-in", in: element("feedback-freddie-status", in: app))
+        XCTAssertTrue(app.buttons["freddie-preview"].isEnabled)
         let image = XCTAttachment(screenshot: app.windows.containing(.button, identifier: "freddie-done").firstMatch.screenshot())
         image.name = "Extra sound controls"
         image.lifetime = .keepAlways

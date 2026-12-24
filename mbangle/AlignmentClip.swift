@@ -17,6 +17,12 @@ final class LocalAlignmentClip: AlignmentClip {
     var hasPreparedExcerpts: Bool { !excerpts.isEmpty }
     private var cutoff: Task<Void, Never>?
 
+    static func bundled(at url: URL) throws -> LocalAlignmentClip {
+        let directory = url.deletingLastPathComponent()
+        let cues = (0..<6).map { directory.appendingPathComponent("FreddieApproach\($0).wav") }
+        return try LocalAlignmentClip(url: url, excerptURLs: cues)
+    }
+
     init(url: URL, excerptURLs: [URL] = []) throws {
         confirmation = try Self.makePlayer(url)
         // A partial set would mix unrelated sounds. Use ordinary slicing instead.

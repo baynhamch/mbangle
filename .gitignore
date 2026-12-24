@@ -19,3 +19,7 @@ build/
 *.p12
 *.mobileprovision
 /mbangle/Resources/FeedbackEmail.txt
+
+# Optional audio supplied only when packaging the demo
+/mbangle/Resources/FreddieAyOh.wav
+/mbangle/Resources/FreddieApproach*.wav

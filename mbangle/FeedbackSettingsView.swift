@@ -17,8 +17,19 @@ struct FeedbackSettingsView: View {
     @State private var clipError = false
 
     private var clipStatus: String {
+        if feedback.usesBundledClip {
+            return feedback.clipURL == nil ? "Ay-Oh · Built-in" : "File unavailable · Using Ay-Oh"
+        }
         guard let url = feedback.clipURL else { return "No clip selected. Using ticks." }
         return feedback.usesClip ? url.lastPathComponent : "Clip unavailable. Using ticks."
+    }
+
+    private var clipDescription: String {
+        guard feedback.soundEnabled else { return "Turn on Alignment sound in Settings to use Freddie Mode." }
+        if feedback.bundledClipURL != nil && (feedback.clipURL == nil || feedback.usesBundledClip) {
+            return "Hear Freddie Mercury’s “Ay-Oh” when the lid settles on target."
+        }
+        return "Play up to four seconds of your own clip on target."
     }
 
     private let issuesURL = URL(string: "https://github.com/baynhamch/mbangle/issues")!
@@ -216,21 +227,19 @@ struct FeedbackSettingsView: View {
             .accessibilityIdentifier("feedback-freddie-toggle")
             .accessibilityFocused($extrasFocused)
 
-            Text(feedback.soundEnabled
-                 ? "Play up to four seconds of your own clip on target."
-                 : "Turn on Alignment sound in Settings to use Freddie Mode.")
+            Text(clipDescription)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             if feedback.freddieMode {
                 HStack {
                     Text(clipStatus)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
                         .accessibilityIdentifier("feedback-freddie-status")
                     Spacer()
                     if feedback.clipURL != nil {
-                        Button("Forget") { feedback.forgetClip() }
+                        Button(feedback.bundledClipURL == nil ? "Forget" : "Use Built-in") { feedback.forgetClip() }
                             .help("Forget this selection and keep the original file.")
                     }
                     Button("Choose Clip…") {

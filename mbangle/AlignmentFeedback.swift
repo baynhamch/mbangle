@@ -30,10 +30,15 @@ final class AlignmentFeedback: ObservableObject {
             restoreClip()
         }
     }
+    /// Only an explicit file selection persists. Resolve built-in files from
+    /// the running app so moving or replacing the demo needs no migration.
     @Published private(set) var clipURL: URL?
-    @Published private var clip: (any AlignmentClip)?
+    let bundledClipURL: URL?
+    @Published private var activeClip: (url: URL, player: any AlignmentClip)?
     private let loadClip: @MainActor (URL) throws -> any AlignmentClip
+    private var clip: (any AlignmentClip)? { activeClip?.player }
     var usesClip: Bool { freddieMode && clip != nil }
+    var usesBundledClip: Bool { usesClip && activeClip?.url == bundledClipURL }
 
     private let defaults: UserDefaults
     private let playSound: () -> Void
@@ -46,10 +51,13 @@ final class AlignmentFeedback: ObservableObject {
         playSound: (() -> Void)? = nil,
         playApproach: ((Int) -> Void)? = nil,
         performHaptic: (() -> Void)? = nil,
+        bundledClipURL: URL? = Bundle.main.url(forResource: "FreddieAyOh", withExtension: "wav"),
         loadClip: (@MainActor (URL) throws -> any AlignmentClip)? = nil
     ) {
         self.defaults = defaults
+        self.bundledClipURL = bundledClipURL
         self.loadClip = loadClip ?? { url in
+            if url == bundledClipURL { return try LocalAlignmentClip.bundled(at: url) }
             // Prepared cues are opt-in and scoped to one local recording.
             let sets = defaults.object(forKey: "alignmentClipExcerpts") as? [String: [String]]
             let excerpts = (sets?[url.path] ?? []).map { URL(fileURLWithPath: $0) }
@@ -98,8 +106,14 @@ final class AlignmentFeedback: ObservableObject {
     }
 
     private func restoreClip() {
-        guard freddieMode, let clipURL else { clip = nil; return }
-        clip = try? loadClip(clipURL)
+        guard freddieMode else { activeClip = nil; return }
+        for url in [clipURL, bundledClipURL].compactMap({ $0 }) {
+            if let player = try? loadClip(url) {
+                activeClip = (url, player)
+                return
+            }
+        }
+        activeClip = nil
     }
 
     func chooseClip(_ url: URL) throws {
@@ -107,15 +121,15 @@ final class AlignmentFeedback: ObservableObject {
         let replacement = try loadClip(url)
         cancelPreview()
         clipURL = url
-        clip = replacement
+        activeClip = (url, replacement)
         defaults.set(url.path, forKey: "alignmentClipPath")
     }
 
     func forgetClip() {
         cancelPreview()
         clipURL = nil
-        clip = nil
         defaults.removeObject(forKey: "alignmentClipPath")
+        restoreClip()
     }
 
     var isAnyEnabled: Bool { soundEnabled || hapticsEnabled }

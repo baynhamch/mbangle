@@ -49,3 +49,9 @@ The app renders its typography, cards, detail sheets, and controls as native Swi
 ## Approach ticks
 
 Approach0.wav through Approach5.wav reuse the unmodified PCM samples of AlignmentTick.wav with playback rates of 24,000, 26,500, 29,000, 32,000, 35,000 and 38,500 Hz. All six are lower and quieter than the 44,100 Hz confirmation.
+
+## Optional demo audio
+
+The downloadable 1.0.4 Demo 3 includes an excerpt of Freddie Mercury’s “Ay-Oh” from Live Aid. The app uses a 1.89-second confirmation and six 140 ms approach cues. These recordings are separate from the MIT-licensed source code.
+
+For the demo archive, the packaging step supplies `FreddieAyOh.wav` and `FreddieApproach0.wav` through `FreddieApproach5.wav` in the build copy of `mbangle/Resources`. These files stay out of Git. A standard source build supports local clip selection and the original ticks without those files.

@@ -62,11 +62,13 @@ In Settings, **Try feedback** previews the enabled cues and is disabled when bot
 
 In Settings, scroll firmly past the bottom to reveal the extra sound controls. Keyboard users can press **⇧⌘F** and VoiceOver users can choose the extra sound controls action on **Try feedback**. Done, Escape or closing Settings hides the panel without changing the chosen sound. The panel uses Liquid Glass on macOS 26 or later, material on earlier versions and an opaque background with Reduce Transparency enabled.
 
-With a playable local clip selected, each approach step plays up to 140 ms from progressively later in the first four seconds. The excerpts get louder as the lid approaches the target. Confirmation restarts the clip from the beginning and plays up to four seconds. The approach switch changes its label to **Approach sounds**. The master sound switch and the independent trackpad tap still apply.
+The downloadable 1.0.4 Demo 3 includes Freddie Mercury’s “Ay-Oh” from Live Aid and six short approach cues. Turn on **Alignment sound**, enable **Freddie Mode** and press **Try feedback**. The panel shows **Ay-Oh · Built-in**. No file selection or internet connection is needed. The mode starts off. Switching it off restores the regular ticks.
 
-The local trial can use six pretrimmed approach excerpts for a specific recording via the optional `alignmentClipExcerpts` preference. This maps the confirmation file path to six ordered local file paths, each up to 150 ms. If any excerpt is missing or invalid, the app slices the selected clip as usual. The recordings are kept outside the repository and app bundle.
+**Choose Clip…** overrides the built-in sound. The app remembers the path, and **Use Built-in** clears that selection without deleting the file. A missing custom file falls back to the built-in sound and retains the path for the next launch. If neither recording is available, the app uses ticks.
 
-The app remembers the file path in the local preferences for this build. If the file cannot be opened on launch, ticks remain available. **Forget** clears the path, leaving the source file intact.
+For custom clips, each approach step plays up to 140 ms from progressively later in the first four seconds. The excerpts get louder as the lid approaches the target. Confirmation plays up to four seconds from the beginning. The **Approach sounds** switch controls the short cues independently of confirmation. The master sound switch and the independent trackpad tap still apply.
+
+The optional `alignmentClipExcerpts` preference maps a custom recording’s path to six ordered local file paths, each up to 150 ms. If any excerpt is missing or invalid, the app uses slices of the selected clip. The built-in sound resolves its files inside the app each time it loads.
 
 ## Settings keys
 
