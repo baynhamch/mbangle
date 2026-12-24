@@ -40,7 +40,7 @@ final class AlignmentHapticGateTests: XCTestCase {
         XCTAssertFalse(update(&gate, at: 0))
         XCTAssertTrue(update(&gate, at: 0.16))
 
-        // Outside the green range but still inside the extra half-degree margin.
+        // Outside the entry range but still inside the extra half-degree margin.
         XCTAssertFalse(update(&gate, displayed: 76.8, raw: 103.2, at: 1))
         XCTAssertFalse(update(&gate, at: 1.1))
         XCTAssertFalse(update(&gate, at: 1.3))

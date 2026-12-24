@@ -27,9 +27,10 @@ Otherwise the tray shows **Sensor unavailable**.
 
 ## Polling and freshness
 
-Holding Option or opening the tray starts polling in the focused showcase.
-Releasing Option keeps polling active while the tray is open.
-Closing both, switching away, opening a detail sheet, or putting the Mac to sleep ends the session.
+Holding Option, tapping L for Live mode or opening the tray starts polling in the focused showcase.
+All three share one sensor session. Releasing Option keeps polling active while Live mode or the tray is open.
+Auto Finish stops polling when it ends Live mode. It waits while the tray is open.
+Escape, switching away, opening a detail sheet, or putting the Mac to sleep ends the session.
 The next reveal after waking starts a new session.
 
 One serial worker handles discovery, device access, and cleanup off the UI thread.
@@ -37,13 +38,15 @@ It schedules the next read after the current one finishes.
 If discovery fails, the worker retries at most once per second while feedback is active.
 Stopping a session clears its displayed reading immediately and discards results from any read already in progress.
 
-A valid raw sample is finite, falls within 0–180°, and is less than one second old when it reaches the interface.
-The same one-second deadline applies to alignment and calibration and includes the time spent waiting for hardware or delivery.
+A valid raw sample is finite, falls within 0–180°, and is less than one second old when it reaches the interface. Sample age includes time spent waiting for hardware and delivery.
+In Live mode, a sample age or gap between readings of 0.2 seconds or more interrupts the stability check. Both the raw and smoothed angles must remain within the saved tolerance for 0.8 seconds to confirm alignment and for another 0.7 seconds to finish automatically. A fresh reading is required to finish.
 A failed or invalid read clears the angle and green feedback.
 Recovery after a failed read starts smoothing from the new sample.
 See [alignment behavior](BEHAVIOR.md) for raw-to-display conversion and confirmation timing.
 
 ## Verification
+
+On December 23, 2026, the 1.0.4 demo passed 92 unit tests and 11 UI tests on macOS 27.2.1 with Xcode 27.3. The UI tests used simulated readings and silent feedback. A separate check on a stationary MacBook Pro set an isolated test target to the current lid position. The sensor returned 61 valid samples with no missed readings across calibration and Live mode. Live mode confirmed once, then stopped polling after 1.53 seconds. Rebound tests used simulated movement.
 
 On November 21, 2026, a headless probe received 50 samples in two seconds from the stationary Mac16,8 and cleared its reading when stopped. [Hardware observation](https://github.com/baynhamch/mbangle/commit/e7387a3c60788666228efdc8f41ec18b6b5c42d4)
 

@@ -15,7 +15,7 @@ final class mbangleUITests: XCTestCase {
         let start = app.buttons["welcome-start"]
         XCTAssertTrue(app.staticTexts["Welcome to mbangle"].waitForExistence(timeout: 5))
         assertWelcomeTarget("76°", in: app)
-        assertLabel("Hold Option and move the lid in small steps. Release when you hear a tick, feel a tap, or see the title turn green.",
+        assertLabel("Hold Option or tap L for Live mode. Listen for rising ticks. Stop at the checkmark or tap. In Live mode, let go when prompted. Auto Finish returns to the showcase.",
                     in: element("welcome-instructions", in: app))
 
         let sheet = app.sheets.firstMatch
@@ -58,7 +58,7 @@ final class mbangleUITests: XCTestCase {
         app.menuItems["Welcome to mbangle"].click()
         XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["welcome-feedback"].exists)
-        assertLabel("Hold Option and move the lid in small steps. Release when the title turns green.",
+        assertLabel("Hold Option or tap L for Live mode. Stop when you see the checkmark. In Live mode, let go when prompted. Auto Finish returns to the showcase.",
                     in: element("welcome-instructions", in: app))
     }
 
@@ -130,6 +130,68 @@ final class mbangleUITests: XCTestCase {
         assertGone(element("alignment-tray", in: app))
     }
 
+    func testLiveKeyTogglesAndEscapeOrStopRestoresTheShowcase() {
+        let app = launch(sensor: "raw104")
+        defer { app.terminate() }
+        let stop = app.buttons["alignment-live-stop"]
+        let title = element("alignment-title", in: app)
+        // Users can scroll past the heading on a short display.
+        title.scroll(byDeltaX: 0, deltaY: -650)
+        app.typeKey("l", modifierFlags: [])
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        XCTAssertTrue(title.isHittable)
+        assertLabel("MacBook Air 15-inch, Let go · Checking…", in: title)
+        XCTAssertTrue(stop.isHittable)
+        let image = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        image.name = "Live alignment"
+        image.lifetime = .keepAlways
+        add(image)
+        app.typeKey("l", modifierFlags: [])
+        assertGone(stop)
+        assertLabel("MacBook Air 15-inch", in: title)
+        app.typeKey("l", modifierFlags: [])
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        app.typeKey(.escape, modifierFlags: [])
+        assertGone(stop)
+        app.typeKey("l", modifierFlags: [])
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        stop.click()
+        assertGone(stop)
+        assertLabel("MacBook Air 15-inch", in: title)
+    }
+
+    func testAutoFinishRestoresShowcaseAndCanBeDisabledInSettings() {
+        let app = launch(sensor: "steady104")
+        defer { app.terminate() }
+        let stop = app.buttons["alignment-live-stop"]
+        let title = element("alignment-title", in: app)
+        app.typeKey("l", modifierFlags: [])
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        assertGone(stop)
+        assertLabel("MacBook Air 15-inch", in: title)
+
+        openSettings(in: app)
+        let autoFinish = element("alignment-auto-finish-toggle", in: app)
+        assertToggle(autoFinish, isOn: true)
+        let settings = app.windows.containing(.button, identifier: "feedback-preview").firstMatch
+        let image = XCTAttachment(screenshot: settings.screenshot())
+        image.name = "Auto Finish settings"
+        image.lifetime = .keepAlways
+        add(image)
+        autoFinish.click()
+        assertToggle(autoFinish, isOn: false)
+        app.typeKey("w", modifierFlags: [.command])
+        assertGone(autoFinish)
+        focusShowcase(in: app)
+
+        app.typeKey("l", modifierFlags: [])
+        assertLabel("MacBook Air 15-inch, On target", in: title)
+        XCTAssertFalse(stop.waitForNonExistence(timeout: 2), "Manual Live mode must stay active after confirmation.")
+        app.typeKey("l", modifierFlags: [])
+        assertGone(stop)
+        assertLabel("MacBook Air 15-inch", in: title)
+    }
+
     func testOptionHoldShowsFeedbackAndReleaseRestoresNormalTitle() {
         let app = launch(sensor: "raw104")
         defer { app.terminate() }
@@ -166,12 +228,57 @@ final class mbangleUITests: XCTestCase {
         assertText("76.0°", in: element("live-angle", in: app))
     }
 
+    func testFreddieModeIsHiddenUntilStrongScrollAndKeepsItsSelection() {
+        let app = launch(sensor: "unavailable")
+        defer { app.terminate() }
+        openSettings(in: app)
+        let freddie = element("feedback-freddie-toggle", in: app)
+        let choose = app.buttons["feedback-freddie-choose"]
+        let settings = element("feedback-sound-toggle", in: app)
+        XCTAssertFalse(freddie.exists)
+        settings.scroll(byDeltaX: 0, deltaY: -450)
+        assertToggle(freddie, isOn: false)
+        XCTAssertFalse(choose.exists)
+        freddie.click()
+        assertToggle(freddie, isOn: true)
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        XCTAssertTrue(choose.isHittable)
+        XCTAssertTrue(element("feedback-freddie-status", in: app).exists)
+        let image = XCTAttachment(screenshot: app.windows.containing(.button, identifier: "freddie-done").firstMatch.screenshot())
+        image.name = "Extra sound controls"
+        image.lifetime = .keepAlways
+        add(image)
+        app.buttons["freddie-preview"].click()
+        app.buttons["freddie-done"].click()
+        assertGone(freddie)
+        assertToggle(element("feedback-rising-toggle", in: app), isOn: true)
+        settings.click()
+        app.typeKey("f", modifierFlags: [.shift, .command])
+        assertToggle(freddie, isOn: true)
+        XCTAssertFalse(freddie.isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+        assertGone(freddie)
+        assertToggle(settings, isOn: false)
+        app.typeKey("f", modifierFlags: [.shift, .command])
+        XCTAssertTrue(freddie.waitForExistence(timeout: 4))
+        app.typeKey("w", modifierFlags: [.command])
+        assertGone(freddie)
+        focusShowcase(in: app)
+        openSettings(in: app)
+        XCTAssertFalse(freddie.exists)
+    }
+
     func testFeedbackSettingsToggleIndependentlyAndFixturePreferencesStayIsolated() {
         let app = launch(sensor: "unavailable")
         defer { app.terminate() }
         openSettings(in: app)
 
         let sound = element("feedback-sound-toggle", in: app)
+        let rising = element("feedback-rising-toggle", in: app)
+        assertToggle(rising, isOn: true)
+        rising.click()
+        assertToggle(rising, isOn: false)
+        rising.click()
         let haptics = element("feedback-haptics-toggle", in: app)
         let preview = app.buttons["feedback-preview"]
         assertToggle(sound, isOn: true)
@@ -185,6 +292,7 @@ final class mbangleUITests: XCTestCase {
 
         sound.click()
         assertToggle(sound, isOn: false)
+        XCTAssertFalse(rising.isEnabled)
         assertToggle(haptics, isOn: true)
         XCTAssertTrue(preview.isEnabled, "Trackpad-only feedback remains available.")
         haptics.click()

@@ -25,17 +25,23 @@ struct ShowcaseView: View {
         GeometryReader { geometry in
             ZStack(alignment: .bottom) {
                 ShowcaseStyle.background
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 28) {
-                        header(compact: geometry.size.width < 1000)
-                        productCards(height: min(410, max(320, geometry.size.width * 0.325)))
-                        footer
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 28) {
+                            header(compact: geometry.size.width < 1000)
+                            productCards(height: min(410, max(320, geometry.size.width * 0.325)))
+                            footer
+                        }
+                        .frame(maxWidth: 1030)
+                        .padding(.horizontal, geometry.size.width < 1000 ? 44 : 70)
+                        .padding(.top, geometry.size.height < 720 ? 48 : 72)
+                        .padding(.bottom, 76)
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+                        .id("showcase-top")
                     }
-                    .frame(maxWidth: 1030)
-                    .padding(.horizontal, geometry.size.width < 1000 ? 44 : 70)
-                    .padding(.top, geometry.size.height < 720 ? 48 : 72)
-                    .padding(.bottom, 76)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+                    .onChange(of: alignment.isPeeking) { _, visible in
+                        if visible { proxy.scrollTo("showcase-top", anchor: .top) }
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .disabled(alignment.isExpanded)
@@ -67,6 +73,7 @@ struct ShowcaseView: View {
                     .accessibilityIdentifier("alignment-reveal")
                     .help("Show alignment controls · ⌃⌥⇧L")
                     .opacity(alignment.isPeeking ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: alignment.isLive)
                     .disabled(!alignment.isPeeking)
                     .accessibilityHidden(!alignment.isPeeking)
                     .padding(.bottom, 6)
@@ -80,7 +87,7 @@ struct ShowcaseView: View {
         .background(ShowcaseWindowSetup())
         .focusedSceneValue(detail == nil ? welcome : nil)
         .sheet(isPresented: $welcome.isPresented) {
-            WelcomeView(target: alignment.target, feedback: feedback)
+            WelcomeView(target: alignment.target, autoFinishEnabled: alignment.autoFinishEnabled, feedback: feedback)
         }
         .sheet(item: $detail) { selected in
             ShowcaseDetailSheet(detail: selected)
@@ -98,20 +105,47 @@ struct ShowcaseView: View {
         HStack(alignment: .top, spacing: 30) {
             VStack(alignment: .leading, spacing: 5) {
                 AlignmentTitleView(alignment: alignment, compact: compact)
-                Text("M5 chip")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(ShowcaseStyle.secondary)
-                HStack(spacing: 6) {
-                    ForEach(Array([Color(red: 0.72, green: 0.80, blue: 0.83), Color(red: 0.87, green: 0.87, blue: 0.87), Color(red: 0.89, green: 0.85, blue: 0.76), Color(red: 0.18, green: 0.20, blue: 0.24)].enumerated()), id: \.offset) { _, color in
-                        Circle().fill(color)
-                            .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.75))
-                            .frame(width: 11, height: 11)
+                Group {
+                    if alignment.isPeeking {
+                        Label {
+                            Text(alignment.correction).monospacedDigit()
+                        } icon: {
+                            if let progress = alignment.verificationProgress, !reduceMotion {
+                                ZStack {
+                                    Circle().stroke(.quaternary, lineWidth: 2)
+                                    Circle().trim(from: 0, to: progress)
+                                        .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                        .rotationEffect(.degrees(-90))
+                                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
+                                }
+                                .frame(width: 17, height: 17)
+                            } else {
+                                Image(systemName: alignment.correctionSymbol)
+                            }
+                        }
+                        .foregroundStyle(ShowcaseStyle.ink)
+                        .accessibilityHidden(true) // Spoken by the title.
+                    } else {
+                        Text("M5 chip").foregroundStyle(ShowcaseStyle.secondary)
                     }
                 }
-                .padding(.top, 9)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Finishes: sky blue, silver, starlight, midnight")
+                .font(.system(size: 17, weight: .semibold))
+                if alignment.isLive {
+                    liveControl.frame(height: 20)
+                } else {
+                    HStack(spacing: 6) {
+                        ForEach(Array([Color(red: 0.72, green: 0.80, blue: 0.83), Color(red: 0.87, green: 0.87, blue: 0.87), Color(red: 0.89, green: 0.85, blue: 0.76), Color(red: 0.18, green: 0.20, blue: 0.24)].enumerated()), id: \.offset) { _, color in
+                            Circle().fill(color)
+                                .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.75))
+                                .frame(width: 11, height: 11)
+                        }
+                    }
+                    .padding(.top, 9)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Finishes: sky blue, silver, starlight, midnight")
+                }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: alignment.isLive)
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 3) {
                 Text("From $1,499 or $124.91/mo. for 12 mo.ᴬ")
@@ -123,6 +157,28 @@ struct ShowcaseView: View {
             .frame(width: compact ? 302 : 350, alignment: .leading)
             .padding(.top, 6)
         }
+    }
+
+    private var liveControl: some View {
+        let degrees = alignment.angle.map { String(format: "%.1f°", $0) }
+        return Button { alignment.dismiss() } label: {
+            HStack(spacing: 7) {
+                Label("Live", systemImage: "pin.fill")
+                if let degrees { Text(degrees).monospacedDigit() }
+                Divider().frame(height: 12)
+                Text("Stop").fontWeight(.semibold)
+                Text("esc").foregroundStyle(.secondary)
+            }
+            .font(.system(size: 12, weight: .medium))
+            .padding(.horizontal, 10)
+            .frame(height: 24)
+            .background(.black.opacity(0.065), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop live alignment")
+        .accessibilityValue(degrees ?? alignment.correction)
+        .accessibilityIdentifier("alignment-live-stop")
+        .help("Press L or Escape to stop live alignment")
     }
 
     private func productCards(height: CGFloat) -> some View {
@@ -306,12 +362,13 @@ private struct AlignmentTray: View {
                 .frame(width: 140, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 13) {
-                    Label(alignment.correction, systemImage: alignment.angle == nil ? "waveform.slash" : alignment.isOnTarget ? "checkmark.circle.fill" : (alignment.angle ?? 0) > alignment.target ? "arrow.up" : "arrow.down")
+                    Label(alignment.correction, systemImage: alignment.correctionSymbol)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(statusColor)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("alignment-status")
-                    AlignmentScale(angle: alignment.angle, target: alignment.target, tolerance: alignment.tolerance, onTarget: alignment.isOnTarget)
+                    AlignmentScale(angle: alignment.angle, target: alignment.target,
+                                   tolerance: alignment.displayTolerance, onTarget: alignment.isOnTarget)
                         .frame(height: 12)
                         .accessibilityHidden(true)
                 }

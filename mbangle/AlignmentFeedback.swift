@@ -4,28 +4,63 @@
 import AppKit
 import Combine
 
-/// User preferences and output routing for an already-confirmed alignment.
-/// Stability, cooldown, and showcase focus are checked before this is called.
+/// Routes movement sounds separately from stable confirmation.
 @MainActor
 final class AlignmentFeedback: ObservableObject {
     @Published var soundEnabled: Bool {
-        didSet { defaults.set(soundEnabled, forKey: "alignmentSoundEnabled") }
+        didSet {
+            cancelPreview()
+            defaults.set(soundEnabled, forKey: "alignmentSoundEnabled")
+        }
+    }
+    @Published var risingTicks: Bool {
+        didSet {
+            cancelPreview()
+            defaults.set(risingTicks, forKey: "alignmentRisingTicks")
+        }
     }
     @Published var hapticsEnabled: Bool {
         didSet { defaults.set(hapticsEnabled, forKey: "alignmentHapticsEnabled") }
     }
 
+    @Published var freddieMode: Bool {
+        didSet {
+            cancelPreview()
+            defaults.set(freddieMode, forKey: "alignmentFreddieMode")
+            restoreClip()
+        }
+    }
+    @Published private(set) var clipURL: URL?
+    @Published private var clip: (any AlignmentClip)?
+    private let loadClip: @MainActor (URL) throws -> any AlignmentClip
+    var usesClip: Bool { freddieMode && clip != nil }
+
     private let defaults: UserDefaults
     private let playSound: () -> Void
+    private let playApproach: (Int) -> Void
+    private var previewTask: Task<Void, Never>?
     private let performHaptic: () -> Void
 
     init(
         defaults: UserDefaults = .standard,
         playSound: (() -> Void)? = nil,
-        performHaptic: (() -> Void)? = nil
+        playApproach: ((Int) -> Void)? = nil,
+        performHaptic: (() -> Void)? = nil,
+        loadClip: (@MainActor (URL) throws -> any AlignmentClip)? = nil
     ) {
         self.defaults = defaults
+        self.loadClip = loadClip ?? { url in
+            // Prepared cues are opt-in and scoped to one local recording.
+            let sets = defaults.object(forKey: "alignmentClipExcerpts") as? [String: [String]]
+            let excerpts = (sets?[url.path] ?? []).map { URL(fileURLWithPath: $0) }
+            return try LocalAlignmentClip(url: url, excerptURLs: excerpts)
+        }
+        freddieMode = defaults.object(forKey: "alignmentFreddieMode") as? Bool ?? false
+        if let path = defaults.object(forKey: "alignmentClipPath") as? String {
+            clipURL = URL(fileURLWithPath: path)
+        }
         soundEnabled = defaults.object(forKey: "alignmentSoundEnabled") as? Bool ?? true
+        risingTicks = defaults.object(forKey: "alignmentRisingTicks") as? Bool ?? true
         hapticsEnabled = defaults.object(forKey: "alignmentHapticsEnabled") as? Bool ?? true
 
         if let playSound {
@@ -41,21 +76,82 @@ final class AlignmentFeedback: ObservableObject {
                 sound.play()
             }
         }
+        if let playApproach {
+            self.playApproach = playApproach
+        } else {
+            let ticks = (0...5).map { index in
+                Bundle.main.url(forResource: "Approach\(index)", withExtension: "wav")
+                    .flatMap { NSSound(contentsOf: $0, byReference: false) }
+            }
+            self.playApproach = { index in
+                guard ticks.indices.contains(index), let tick = ticks[index], !tick.isPlaying else { return }
+                tick.volume = 0.22
+                tick.currentTime = 0
+                tick.play()
+            }
+        }
         self.performHaptic = performHaptic ?? {
             // The current input device and settings can change between requests.
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
+        restoreClip()
+    }
+
+    private func restoreClip() {
+        guard freddieMode, let clipURL else { clip = nil; return }
+        clip = try? loadClip(clipURL)
+    }
+
+    func chooseClip(_ url: URL) throws {
+        // An unreadable replacement must leave a working selection intact.
+        let replacement = try loadClip(url)
+        cancelPreview()
+        clipURL = url
+        clip = replacement
+        defaults.set(url.path, forKey: "alignmentClipPath")
+    }
+
+    func forgetClip() {
+        cancelPreview()
+        clipURL = nil
+        clip = nil
+        defaults.removeObject(forKey: "alignmentClipPath")
     }
 
     var isAnyEnabled: Bool { soundEnabled || hapticsEnabled }
 
+    func approach(_ pitch: Int) {
+        guard soundEnabled, risingTicks else { return }
+        if usesClip, clip?.play(level: pitch) == true { return }
+        playApproach(pitch)
+    }
+
     func confirmAlignment() {
-        if soundEnabled { playSound() }
+        if soundEnabled {
+            let playedClip = usesClip && clip?.play(level: nil) == true
+            if !playedClip { playSound() }
+        }
         if hapticsEnabled { performHaptic() }
     }
 
     /// An explicit Settings button press tests exactly the enabled outputs.
     func preview() {
-        confirmAlignment()
+        cancelPreview()
+        guard soundEnabled && risingTicks else { return confirmAlignment() }
+        previewTask = Task { [weak self] in
+            for pitch in [0, 2, 4, 5] {
+                guard !Task.isCancelled, let self, self.soundEnabled, self.risingTicks else { return }
+                self.approach(pitch)
+                do { try await Task.sleep(for: .milliseconds(210)) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            self?.confirmAlignment()
+        }
+    }
+
+    func cancelPreview() {
+        clip?.stop()
+        previewTask?.cancel()
+        previewTask = nil
     }
 }

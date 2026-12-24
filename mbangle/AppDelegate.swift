@@ -4,7 +4,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// All shortcuts and hold-to-peek feedback are confined to the showcase window.
+/// All shortcuts and alignment gestures are confined to the showcase window.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let welcome: WelcomeGuide = {
@@ -32,21 +32,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        alignment.onApproach = { [weak self] pitch in
+            guard let self, self.canPlayFeedback else { return }
+            self.feedback.approach(pitch)
+        }
         alignment.onAlignmentReached = { [weak self] in
-            guard let self, NSApp.isActive,
-                  self.isShowcaseWindow(NSApp.keyWindow),
-                  NSApp.keyWindow?.attachedSheet == nil else { return }
+            guard let self, self.canPlayFeedback else { return }
             self.feedback.confirmAlignment()
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             guard let self else { return event }
-            // A release can arrive at another window or a sheet. Always process
-            // it before the key-window guard, and preserve AppKit's modifiers.
             if event.type == .flagsChanged {
                 self.updatePeek(for: event)
                 return event
             }
-            self.alignment.endPeek() // An Option shortcut is not a held preview.
+            self.alignment.endPeek() // A shortcut ends a hold, but keeps live mode.
             guard self.isShowcaseWindow(event.window),
                   self.handle(event) else { return event }
             return nil
@@ -56,7 +56,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: NSApp,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.alignment.dismiss() }
+            MainActor.assumeIsolated {
+                self?.feedback.cancelPreview()
+                self?.alignment.dismiss()
+            }
         })
         for name in [NSWindow.didResignKeyNotification, NSWindow.willCloseNotification, NSWindow.willBeginSheetNotification] {
             lifecycleObservers.append(NotificationCenter.default.addObserver(
@@ -73,12 +76,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.alignment.dismiss() }
+            MainActor.assumeIsolated {
+                self?.feedback.cancelPreview()
+                self?.alignment.dismiss()
+            }
         }
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        alignment.onApproach = nil
         alignment.onAlignmentReached = nil
         alignment.dismiss()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
@@ -88,16 +95,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private var canPlayFeedback: Bool {
+        NSApp.isActive && isShowcaseWindow(NSApp.keyWindow) && NSApp.keyWindow?.attachedSheet == nil
+    }
+
     private func isShowcaseWindow(_ window: NSWindow?) -> Bool {
         window?.identifier?.rawValue == "mbangle-showcase"
     }
 
     private func updatePeek(for event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
-        if modifiers == .option,
-           NSApp.isActive,
-           isShowcaseWindow(NSApp.keyWindow),
-           NSApp.keyWindow?.attachedSheet == nil {
+        if modifiers == .option, canPlayFeedback {
             alignment.beginPeek()
         } else {
             alignment.endPeek()
@@ -107,15 +115,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handle(_ event: NSEvent) -> Bool {
         guard event.window?.attachedSheet == nil else { return false }
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if modifiers.isEmpty, event.charactersIgnoringModifiers?.lowercased() == "l" {
+            if !event.isARepeat { alignment.toggleLive() }
+            return true
+        }
         if Int(event.keyCode) == kVK_ANSI_L,
            modifiers == [.control, .option, .shift] {
             if !event.isARepeat { alignment.toggle() }
             return true
         }
-        guard alignment.isExpanded,
-              modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
+        guard modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
+        if Int(event.keyCode) == kVK_Escape, alignment.isLive || alignment.isExpanded {
+            alignment.dismiss()
+            return true
+        }
+        guard alignment.isExpanded else { return false }
         switch Int(event.keyCode) {
-        case kVK_Escape: alignment.dismiss()
         case kVK_ANSI_C: alignment.setCurrentAsTarget()
         case kVK_UpArrow: alignment.adjustTarget(by: 1)
         case kVK_DownArrow: alignment.adjustTarget(by: -1)

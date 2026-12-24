@@ -23,15 +23,27 @@ final class WelcomeGuide {
 
 struct WelcomeView: View {
     let target: Double
+    let autoFinishEnabled: Bool
     @ObservedObject var feedback: AlignmentFeedback
     @Environment(\.dismiss) private var dismiss
 
+    private var liveInstruction: String {
+        autoFinishEnabled
+            ? "In Live mode, let go when prompted. Auto Finish returns to the showcase."
+            : "In Live mode, let go when prompted. Press L or Escape to stop."
+    }
+
     private var releaseInstruction: String {
-        switch (feedback.soundEnabled, feedback.hapticsEnabled) {
-        case (true, true): "Release when you hear a tick, feel a tap, or see the title turn green."
-        case (true, false): "Release when you hear a tick or see the title turn green."
-        case (false, true): "Release when you feel a tap or see the title turn green."
-        case (false, false): "Release when the title turns green."
+        if feedback.soundEnabled && feedback.usesClip {
+            return "Stop at the checkmark or the full vocal cue."
+        }
+        return switch (feedback.soundEnabled, feedback.hapticsEnabled) {
+        case (true, true) where feedback.risingTicks: "Listen for rising ticks. Stop at the checkmark or tap."
+        case (true, false) where feedback.risingTicks: "Listen for rising ticks. Stop at the checkmark."
+        case (true, true): "Stop at the checkmark, tick or tap."
+        case (true, false): "Stop at the checkmark or tick."
+        case (false, true): "Stop at the checkmark or tap."
+        case (false, false): "Stop when you see the checkmark."
         }
     }
 
@@ -55,12 +67,12 @@ struct WelcomeView: View {
             AlignmentExample()
                 .padding(.vertical, 18)
 
-            Text("Hold **⌥ Option** and move the lid in small steps.\n\(releaseInstruction)")
+            Text("Hold **⌥ Option** or tap **L** for Live mode.\n\(releaseInstruction)\n\(liveInstruction)")
                 .font(.system(size: 15))
                 .lineSpacing(3)
                 .frame(maxWidth: 330)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Hold Option and move the lid in small steps. \(releaseInstruction)")
+                .accessibilityLabel("Hold Option or tap L for Live mode. \(releaseInstruction) \(liveInstruction)")
                 .accessibilityIdentifier("welcome-instructions")
 
             if feedback.isAnyEnabled {
@@ -70,7 +82,7 @@ struct WelcomeView: View {
                 .accessibilityIdentifier("welcome-feedback")
                 .accessibilityHint(feedback.hapticsEnabled
                     ? "Rest a finger on a Force Touch trackpad to feel the tap."
-                    : "Plays the alignment sound once.")
+                    : "Plays the enabled sounds.")
                 .padding(.top, 12)
             }
 
@@ -105,6 +117,7 @@ struct WelcomeView: View {
                 .foregroundStyle(Color(white: 0.36))
                 .padding(.top, 10)
         }
+        .onDisappear { feedback.cancelPreview() }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 36)
@@ -138,7 +151,7 @@ private struct AlignmentExample: View {
                     .foregroundStyle(aligned || reduceMotion ? Color(red: 0.12, green: 0.43, blue: 0.26) : .secondary)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Example. The MacBook Air title fills with red as the lid approaches the target, then turns green.")
+            .accessibilityLabel("Example. Follow the arrow until a checkmark indicates alignment.")
             Spacer(minLength: 0)
             if !reduceMotion {
                 Button { replay += 1 } label: {

@@ -18,6 +18,53 @@ final class AlignmentFeedbackTests: XCTestCase {
         XCTAssertFalse(sound.isPlaying)
     }
 
+    func testApproachSoundsDecodeAndRiseBelowConfirmationPitch() throws {
+        var previous = 0.16
+        for index in 0...5 {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: "Approach\(index)", withExtension: "wav"))
+            let tick = try XCTUnwrap(NSSound(contentsOf: url, byReference: false))
+            XCTAssertLessThan(tick.duration, previous)
+            XCTAssertGreaterThan(tick.duration, 0.08)
+            previous = tick.duration
+        }
+    }
+
+    func testRisingTicksRespectMuteAndPersistIndependentlyOfConfirmation() {
+        withDefaults { defaults in
+            var pitches: [Int] = []
+            var confirmations = 0
+            let feedback = AlignmentFeedback(defaults: defaults, playSound: { confirmations += 1 },
+                playApproach: { pitches.append($0) }, performHaptic: { XCTFail() })
+            feedback.approach(2)
+            feedback.soundEnabled = false
+            feedback.approach(3)
+            feedback.soundEnabled = true
+            feedback.risingTicks = false
+            feedback.approach(4)
+            feedback.hapticsEnabled = false
+            feedback.confirmAlignment()
+            XCTAssertEqual(pitches, [2])
+            XCTAssertEqual(confirmations, 1)
+            XCTAssertFalse(AlignmentFeedback(defaults: defaults).risingTicks)
+        }
+    }
+
+    func testPreviewFinishesWithOneConfirmationAfterRisingTicks() async {
+        let suite = "AlignmentPreview.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let done = expectation(description: "Preview finished")
+        var events: [String] = []
+        let feedback = AlignmentFeedback(defaults: defaults,
+            playSound: { events.append("confirm") },
+            playApproach: { events.append(String($0)) },
+            performHaptic: { events.append("tap"); done.fulfill() })
+        feedback.preview()
+        feedback.preview()
+        await fulfillment(of: [done], timeout: 3)
+        XCTAssertEqual(events, ["0", "2", "4", "5", "confirm", "tap"])
+    }
+
     func testNewPreferencesEnableBothWithoutPlayingOrWritingDefaults() {
         withDefaults { defaults in
             var sounds = 0
@@ -148,6 +195,7 @@ final class AlignmentFeedbackTests: XCTestCase {
                 performHaptic: { haptics += 1 }
             )
 
+            feedback.risingTicks = false
             feedback.preview()
             XCTAssertEqual(sounds, 1)
             XCTAssertEqual(haptics, 1)

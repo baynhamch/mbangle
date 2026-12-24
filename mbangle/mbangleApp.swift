@@ -19,20 +19,25 @@ struct mbangleApp: App {
         .commands { ShowcaseCommands(alignment: delegate.alignment) }
 
         Settings {
-            FeedbackSettingsView(feedback: delegate.feedback)
+            FeedbackSettingsView(feedback: delegate.feedback, alignment: delegate.alignment)
         }
         .windowResizability(.contentSize)
     }
 }
 
 private struct ShowcaseCommands: Commands {
-    let alignment: AlignmentStore
+    @ObservedObject var alignment: AlignmentStore
     @FocusedValue(WelcomeGuide.self) private var guide
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
             Button("Show Alignment Controls") { alignment.show() }
                 .disabled(guide?.isPresented != false)
+            Button(alignment.isLive ? "Stop Live Alignment" : "Start Live Alignment") {
+                alignment.toggleLive()
+            }
+            .keyboardShortcut("l", modifiers: [])
+            .disabled(guide?.isPresented != false)
         }
         CommandGroup(replacing: .help) {
             Button("Welcome to mbangle") { guide?.isPresented = true }

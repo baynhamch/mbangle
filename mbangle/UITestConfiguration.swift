@@ -19,14 +19,19 @@ enum UITestConfiguration {
         guard ProcessInfo.processInfo.arguments.contains("--mbangle-ui-testing") else { return nil }
         // UI automation changes only this in-memory store and never plays sounds
         // or trackpad feedback on the host machine.
-        return AlignmentFeedback(defaults: MemoryUITestDefaults(), playSound: {}, performHaptic: {})
+        return AlignmentFeedback(defaults: MemoryUITestDefaults(), playSound: {}, playApproach: { _ in }, performHaptic: {})
     }
 
     static func makeStoreIfRequested() -> AlignmentStore? {
         let process = ProcessInfo.processInfo
         guard process.arguments.contains("--mbangle-ui-testing") else { return nil }
         guard let mode = SensorMode(rawValue: process.environment["MBANGLE_UI_TEST_SENSOR"] ?? "") else {
-            preconditionFailure("UI tests must explicitly select an unavailable or raw104 sensor fixture.")
+            preconditionFailure("UI tests must select an unavailable, raw104 or steady104 sensor fixture.")
+        }
+        if mode == .steady104 {
+            // Exercise the real polling cadence and monotonic clock without opening a HID device.
+            return AlignmentStore(defaults: MemoryUITestDefaults(),
+                                  sensor: NativeAngleSensor(sourceFactory: { SteadySource() }))
         }
         return AlignmentStore(
             defaults: MemoryUITestDefaults(),
@@ -38,7 +43,12 @@ enum UITestConfiguration {
     }
 
     private enum SensorMode: String {
-        case unavailable, raw104
+        case unavailable, raw104, steady104
+    }
+
+    private nonisolated final class SteadySource: NativeAngleSource {
+        func readAngle() -> Double? { 104 }
+        func close() {}
     }
 
     private final class FixtureSensor: AlignmentSensor {

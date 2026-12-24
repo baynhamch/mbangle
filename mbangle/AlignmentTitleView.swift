@@ -14,10 +14,11 @@ struct AlignmentTitleView: View {
             size: compact ? 35 : 42,
             fill: alignment.titleFillFraction,
             onTarget: alignment.isOnTarget,
-            visible: alignment.isPeeking && alignment.hasReading
+            visible: alignment.isPeeking && alignment.hasReading,
+            checking: alignment.verificationProgress != nil
         )
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: alignment.titleFillFraction)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: alignment.isOnTarget)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.07), value: alignment.titleFillFraction)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.07), value: alignment.isOnTarget)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: alignment.isPeeking)
         // Keep the fill and heading together as a single spoken status for VoiceOver.
         .accessibilityElement(children: .ignore)
@@ -34,6 +35,7 @@ struct AlignmentTitleText: View {
     let fill: Double
     let onTarget: Bool
     let visible: Bool
+    var checking = false
 
     private var title: some View {
         Text("MacBook Air 15″")
@@ -42,7 +44,8 @@ struct AlignmentTitleText: View {
     }
 
     private var tint: Color {
-        onTarget
+        if checking { return Color(red: 0.24, green: 0.41, blue: 0.60) }
+        return onTarget
             ? Color(red: 0.20, green: 0.56, blue: 0.35)
             : Color(red: 0.70, green: 0.25, blue: 0.25)
     }

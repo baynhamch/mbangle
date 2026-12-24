@@ -1,10 +1,19 @@
 # mbangle
 
-**[Download mbangle 1.0.3 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)** (.dmg)
+**[Download mbangle Demo 1.0.4 for macOS](https://github.com/baynhamch/mbangle/releases/download/v1.0.4-demo.1/mbangle-Demo-1.0.4.dmg)** · [Demo notes](https://github.com/baynhamch/mbangle/releases/tag/v1.0.4-demo.1) · [Download stable 1.0.3](https://github.com/baynhamch/mbangle/releases/download/v1.0.3/mbangle-1.0.3.dmg)
 
 Set a row of display MacBooks to the same lid angle by sight, sound, or touch.
-Hold **Option** and slowly adjust the lid. The “MacBook Air 15″” title fills with red as you approach the target and turns green when you reach it.
-Once the lid settles, a soft tick and a trackpad tap can confirm alignment. Release Option to return to the showcase.
+Hold **Option** for a quick check, or tap **L** to adjust the lid with one hand in Live mode. Follow the arrow and the remaining degrees below the title. When you see **Let go · Checking…**, release the lid. If it stays aligned, **On target** appears briefly and the showcase returns automatically.
+
+The demo adds Live mode, rising ticks, directional guidance and Auto Finish. It installs alongside the stable app and keeps its own settings and target.
+
+## Try the demo
+
+1. Open **mbangle-Demo-1.0.4.dmg** and drag **mbangle Demo** to **Applications**.
+2. Eject the disk image and open **mbangle Demo** from Applications. Choose **Try feedback** to hear the cues, then **Get Started**.
+3. Press **L** and adjust the lid with one hand. Follow the arrows and release the lid when prompted. Press **Esc** to cancel at any time.
+
+Requires macOS 14 or later on Apple silicon or Intel. Live readings require a [supported MacBook lid-angle sensor](docs/SENSOR_DESIGN.md#sensor-compatibility). You can try the example and feedback on other Macs.
 
 ![The MacBook Air title in three states: normal, partially filled in red as the lid approaches its target, and green when aligned.](docs/title-feedback.png)
 
@@ -14,7 +23,8 @@ Once the lid settles, a soft tick and a trackpad tap can confirm alignment. Rele
 
 mbangle helps make MacBook display alignment more accessible for people who are blind, have low vision, or have difficulty distinguishing colors.
 
-- **Audio feedback** — A subtle tick confirms when the lid reaches its target angle.
+- **Audio feedback** — Quiet ticks rise in pitch as you approach. A louder, higher tick confirms a steady match.
+- **Visual feedback** — An arrow, a distance in degrees and a checkmark make alignment readable without color.
 - **Haptic feedback** — A gentle trackpad tap provides tactile confirmation on supported MacBooks.
 - **VoiceOver support** — Hear which direction to move the lid and how far it needs to travel.
 
@@ -23,13 +33,13 @@ During an Apple Store display reset, team members can align displays independent
 ### Aligning by sound or touch
 
 1. Choose **Try feedback** on the welcome screen or in **mbangle → Settings** to learn the cues. Check the sound volume and rest a finger on a Force Touch trackpad to feel the tap.
-2. With the showcase focused, hold **Option** and move the lid in small steps. Pause after each step so the reading can settle. Release Option when you hear the tick or feel the tap.
+2. With the showcase focused, tap **L** and move the lid in small steps. Let go between steps so the lid can settle. Listen for the louder confirmation tick or feel for the tap. If the lid springs back, follow the updated guidance.
 3. Repeat on each supported MacBook using the same target. The default is **76°**.
 
-The tick and tap confirm alignment. Silence can also mean that feedback is off or a sensor reading is unavailable.
+Only the final tick and tap confirm alignment. Silence can also mean that feedback is off or a sensor reading is unavailable.
 To check which way to move, choose **View → Show Alignment Controls** and use VoiceOver to read the status in the tray. It reports “Open lid” or “Close lid” and the remaining angle, “On target,” or the sensor status.
 
-## Run
+## Build from source
 
 You’ll need macOS 14 or later and Xcode 26 or later to build the app.
 Live alignment requires a MacBook with a supported lid-angle sensor.
@@ -44,8 +54,10 @@ On first launch, a short example shows how the title changes as the lid moves.
 Click **Get Started** or press Return or Escape to continue. To watch again, choose **Help → Welcome to mbangle**.
 The example runs without a sensor and leaves your target unchanged.
 
-Fresh installs use a **76° target** and a **±0.5° tolerance**.
-Focus the showcase window on each MacBook, hold **Option**, and move the lid until you hear the tick, feel the tap, or see the title turn green.
+Fresh installs use a **76° target** and a **±0.5° tolerance**. Focus the showcase window on each MacBook and choose how to check the angle.
+
+- **Live mode** — Tap **L**. The filled checkmark confirms the lid has stayed within tolerance for 0.8 seconds. Auto Finish watches for another 0.7 seconds before returning to the showcase. If the lid drifts out of range during either step, guidance resumes.
+- **Quick check** — Hold **Option**. After 150 ms within tolerance, the checkmark allows another 0.5° of drift. Release **Option** to hide the title feedback.
 
 **To match a different angle**, position the first lid where you want it.
 Press **⌃⌥⇧L** to open the tray, let the lid settle, then choose **Set current angle**.
@@ -55,6 +67,7 @@ Each Mac saves its target in whole degrees and remembers it across launches.
 | Control | Action |
 | --- | --- |
 | Hold **Option** | Show title feedback while the showcase is focused |
+| **L** or **View → Start Live Alignment** | Start Live mode. Tap **L** again or click **Stop** to end it manually. |
 | **View → Show Alignment Controls** | Open the alignment tray from the menu bar |
 | **⌃⌥⇧L** | Open or close the alignment tray |
 | **Option-click** the line at the bottom of the window | Open the tray |
@@ -64,17 +77,20 @@ Each Mac saves its target in whole degrees and remembers it across launches.
 
 ## Settings
 
-Open **mbangle → Settings…** (**⌘,**) to turn the confirmation sound and trackpad tap on or off independently.
-Both start enabled.
+Open **mbangle → Settings…** (**⌘,**). Under **Live alignment**, **Auto Finish** is on by default. Turn it off to keep Live mode open after the stability check. Press **L** or **Esc** to stop. Auto Finish waits while the alignment tray is open.
+
+Alignment sound and the trackpad tap start enabled and can be changed independently. Turn off **Rising ticks** to hear only the final confirmation.
 Choose **Try feedback** to preview them.
 To feel the tap, rest a finger on a Force Touch trackpad.
 
-To widen the tolerance to **±1°**, quit the app, run the following command, then reopen it.
+To widen the demo's tolerance to **±1°**, quit **mbangle Demo**, run the following command, then reopen it.
 The minimum is **±0.5°**.
 
 ```sh
-defaults write com.nconanthiley.mbangle toleranceDegrees -float 1.0
+defaults write com.nconanthiley.mbangle.demo toleranceDegrees -float 1.0
 ```
+
+For the standard app or a default Xcode build, use `com.nconanthiley.mbangle` instead.
 
 ## Tests
 

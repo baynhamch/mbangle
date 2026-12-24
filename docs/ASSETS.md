@@ -45,3 +45,7 @@ The project’s source-code license excludes the photograph, the showcase refere
 
 The [showcase reference image](../mbangle/Assets.xcassets/ShowcaseReference.imageset/ShowcaseReference.jpg) records the visual design used for the layout.
 The app renders its typography, cards, detail sheets, and controls as native SwiftUI views.
+
+## Approach ticks
+
+Approach0.wav through Approach5.wav reuse the unmodified PCM samples of AlignmentTick.wav with playback rates of 24,000, 26,500, 29,000, 32,000, 35,000 and 38,500 Hz. All six are lower and quieter than the 44,100 Hz confirmation.
